@@ -1,5 +1,6 @@
 import { zellige, dessin, hacher } from './zellige.js';
 
+import { brancher } from './clinique.js';
 const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#dlg');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const jour = s => s ? new Date(s.slice(0, 10) + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er ') : '';
@@ -16,13 +17,14 @@ const table = (h, l, vide) => l.length ? `<table><thead><tr>${h.map(x => `<th sc
 const bloc = (t, c) => `<section class="bloc"><h2>${t}</h2>${c}</section>`;
 
 const ROLES = {
-  admission: ['Admission', 'Patients, droits et rendez-vous', [['agenda', 'Agenda'], ['patients', 'Patients et droits'], ['identites', 'Identités']]],
-  medecin: ['Médecin', 'Consultations et dossiers', [['consultations', 'Consultations'], ['agenda', 'Mon agenda'], ['patients', 'Patients']]],
-  labo: ['Laboratoire', 'Résultats d’analyses', [['analyses', 'Analyses']]],
+  admission: ['Admission', 'Patients, droits et rendez-vous', [['agenda', 'Agenda'], ['patients', 'Patients et droits'], ['accords', 'Accords préalables'], ['identites', 'Identités']]],
+  medecin: ['Médecin', 'Consultations, ordonnances, vidéo', [['consultations', 'Consultations'], ['agenda', 'Mon agenda'], ['patients', 'Patients']]],
+  labo: ['Laboratoire et imagerie', 'Analyses, images et comptes rendus', [['analyses', 'Analyses'], ['imagerie', 'Imagerie']]],
   facturation: ['Facturation', 'Feuilles de soins et envois', [['feuilles', 'Feuilles de soins'], ['messages', 'Messages HL7 et FHIR'], ['convertir', 'Convertisseur']]],
   patient: ['Patient', 'Droits, remboursements, accès', [['espace', 'Mon espace']]],
   direction: ['Direction', 'Préparation du transfert et contrôle', [['pilotage', 'Pilotage'], ['journal', 'Journal d’accès'], ['comptes', 'Comptes']]],
 };
+const SOUS = { dossier: ['medecin'], image: ['medecin', 'labo'], ordonnance: ['medecin', 'patient'], salle: ['medecin', 'patient'] }; // écrans hors menu
 let E = null, vue = '', cible = '', choisi = null, cache = {}, recherche = '', arabe = false, tour = 0, attente = '';
 
 async function api(methode, chemin, corps) {
@@ -38,7 +40,7 @@ function dire(t, ko) { const e = $('#toast'); e.textContent = t; e.className = k
 
 /* ---------- Page d'accueil ---------- */
 const LOGOS = '<img src="um6ss.webp" alt="Université Mohammed VI des Sciences et de la Santé, Casablanca"><img src="esmise.webp" alt="École Supérieure Mohammed VI d’Ingénieurs en Sciences de la Santé">';
-const MARQUE = '<span class="marque"><img src="icone.svg" width="38" height="38" alt="">Jisr <span lang="ar">جسر</span></span>';
+const MARQUE = '<span class="marque"><img src="logo.svg" width="52" height="52" alt=""><span class="noms2"><span>Jisr Sehha</span><span lang="ar">جسر الصحة</span></span></span>';
 function mur() {
   let s = '';
   for (let y = 0; y < 8; y++) for (let x = 0; x < 9; x++) {
@@ -48,12 +50,12 @@ function mur() {
   return `<svg viewBox="0 0 900 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`;
 }
 function accueil() {
-  document.title = 'Jisr, la passerelle entre l’hôpital et l’assurance maladie';
+  document.title = 'Jisr Sehha, la passerelle entre l’hôpital et l’assurance maladie';
   app.innerHTML = `<header class="haut">${MARQUE}<div class="acts">${btn('rejoindre', 'J’ai un code')}</div></header>
 <div class="heros"><div><h1>Chaque feuille de soins, au bon guichet.</h1><p>Le 1er février 2027, la gestion de l’AMO du secteur public passe de la CNOPS à la CNSS. Jisr relie le système de l’hôpital au bon organisme, à la bonne date.</p>
 <div class="acts">${btn('ouvrir', 'Ouvrir mon hôpital d’essai', '', 'p')}</div><p class="pt">Gratuit, sans inscription. Votre espace est privé et rempli de patients fictifs.</p></div>
 <div class="mur" id="mur">${mur()}<div class="date"><div><strong id="mj">31 janvier 2027</strong><p id="mo">Le secteur public envoie à la CNOPS.</p></div>${btn('basculer', 'Passer au 1er février')}</div></div></div>
-<section class="trois"><div><h2>Le bon organisme</h2><p>Jisr lit le régime du patient et la date d’envoi. Une feuille partie à la mauvaise caisse revient rejetée ; ici, elle part juste.</p></div><div><h2>La bonne personne</h2><p>Chaque identité dessine son zellige. Deux fiches qui se ressemblent montrent leurs différences au premier regard.</p></div><div><h2>Rien de trop</h2><p>Six profils, chacun limité à son travail. Le diagnostic reste à l’hôpital, et chaque accès laisse une trace.</p></div></section>
+<section class="trois"><div><h2>Le bon organisme</h2><p>Jisr lit le régime du patient et la date d’envoi. Une feuille partie à la mauvaise caisse revient rejetée ; ici, elle part juste.</p></div><div><h2>La bonne personne</h2><p>Chaque identité dessine son zellige. Deux fiches qui se ressemblent montrent leurs différences au premier regard.</p></div><div><h2>Rien de trop</h2><p>Six profils, chacun limité à son travail. Le diagnostic reste à l’hôpital, et chaque accès laisse une trace.</p></div><div><h2>L’image et son compte rendu</h2><p>Radio, scanner et IRM arrivent au format DICOM. Le médecin ouvre l’image, la règle et la mesure dans la page.</p></div><div><h2>Une ordonnance plus sûre</h2><p>Un médicament contraire à une allergie connue est bloqué avant la signature. L’ordonnance est prête à imprimer.</p></div><div><h2>Du premier appel à l’accord</h2><p>La téléconsultation se fait en vidéo, et l’accord de la caisse se demande avant l’hospitalisation.</p></div></section>
 <footer class="pied"><div class="acts" style="gap:32px">${LOGOS}</div><p class="pt mut">Projet étudiant de SENHAJI Anas et Abdalalim BAYAD, filière Génie Digital en Santé. Prototype pédagogique sans lien avec la CNOPS ni la CNSS : leurs réponses sont simulées. Ne saisir aucune donnée réelle.</p></footer>`;
 }
 function basculer() {
@@ -64,7 +66,7 @@ function basculer() {
 
 /* ---------- Connexion ---------- */
 function entree(code = localStorage.jisr || '') {
-  document.title = 'Entrer dans Jisr';
+  document.title = 'Entrer dans Jisr Sehha';
   app.innerHTML = `<header class="haut">${MARQUE}<div class="acts">${btn('quitter', 'Changer d’espace')}</div></header><div class="entree"><h1>Qui entre dans l’hôpital ?</h1>
 <p>Choisir un profil de démonstration. ${code ? `Code de l’espace : <b>${esc(code)}</b>, à donner à ses coéquipiers pour travailler ensemble.` : ''}</p>
 <div class="roles">${Object.entries(ROLES).map(([r, [t, s]]) => `<button type="button" data-a="entrer" data-d="${r}">${zellige({ nom: t + s, prenom: r, date_naissance: r, cin: r }, 56)}<span><b>${t}</b><span class="mut pt">${s}</span></span></button>`).join('')}</div>
@@ -88,15 +90,16 @@ function calendrier() {
 }
 async function dessiner(garder) {
   if (!E) return;
+  clinique.quitter();
   const n = ++tour, [v, c] = location.hash.slice(1).split('/'), menu = ROLES[E.moi.role][2];
-  vue = VUES[v] && (menu.some(m => m[0] == v) || v == 'dossier' && E.moi.role == 'medecin') ? v : menu[0][0]; cible = c || '';
+  vue = VUES[v] && (menu.some(m => m[0] == v) || SOUS[v]?.includes(E.moi.role)) ? v : menu[0][0]; cible = c || '';
   if (!$('.coque') || !garder) {
-    app.innerHTML = `<div class="coque"><aside class="rail">${MARQUE}<nav aria-label="Menu">${menu.map(m => `<a href="#${m[0]}" ${m[0] == vue || vue == 'dossier' && m[0] == 'consultations' ? 'aria-current="page"' : ''}>${m[1]}</a>`).join('')}</nav><div class="moi"><div class="nom"><b>${esc(E.moi.nom)}</b><br>${ROLES[E.moi.role][0]}</div><div class="nom">Espace <code>${esc(E.espace)}</code></div>${btn('sortir', 'Changer de profil')}</div></aside><div><div id="cal">${calendrier()}</div><main id="vue" tabindex="-1"><p class="mut">Chargement…</p></main></div></div>`;
+    app.innerHTML = `<div class="coque"><aside class="rail">${MARQUE}<nav aria-label="Menu">${menu.map(m => `<a href="#${m[0]}" ${m[0] == vue || SOUS[vue] && m[0] == { medecin: 'consultations', labo: 'imagerie', patient: 'espace' }[E.moi.role] ? 'aria-current="page"' : ''}>${m[1]}</a>`).join('')}</nav><div class="moi"><div class="nom"><b>${esc(E.moi.nom)}</b><br>${ROLES[E.moi.role][0]}</div><div class="nom">Espace <code>${esc(E.espace)}</code></div>${btn('sortir', 'Changer de profil')}</div></aside><div><div id="cal">${calendrier()}</div><main id="vue" tabindex="-1"><p class="mut">Chargement…</p></main></div></div>`;
     if (!garder) scrollTo(0, 0);
   } else $('#cal').innerHTML = calendrier();
   $('.cases [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   try { const h = await VUES[vue](); if (n == tour) $('#vue').innerHTML = h } catch (e) { if (n == tour && $('#vue')) $('#vue').innerHTML = `<div class="box ko">${esc(e.message)}</div>` }
-  document.title = (ROLES[E?.moi.role]?.[2].find(m => m[0] == vue)?.[1] || 'Dossier') + ' · Jisr';
+  document.title = (ROLES[E?.moi.role]?.[2].find(m => m[0] == vue)?.[1] || 'Dossier') + ' · Jisr Sehha';
 }
 
 /* ---------- Écrans ---------- */
@@ -119,7 +122,7 @@ const VUES = {
     return tete('Feuilles de soins', 'Changer la date en haut de l’écran : l’organisme suit, le montant reste.', (pretes.length ? btn('toutes', `Envoyer les ${pretes.length} feuilles prêtes`, '', 'p') : '') + btn('csv', 'Exporter en CSV'))
       + `<div class="atelier"><div class="pile" role="group" aria-label="Liste des feuilles">${l.map(x => `<button type="button" data-a="choisir" data-d="${x.id_feuille}" ${x == f ? 'aria-current="true"' : ''}>${zellige(x, 40)}<span><b>${esc(x.patient)}</b><br>${statut(x.statut)}</span></button>`).join('')}</div>
 <div class="poste">${feuille(f)}<div>${f.statut == 'Rejetée' ? `<div class="box ko" style="margin-bottom:16px"><b>Rejet de la ${esc(f.destinataire)}</b><br>${esc(f.motif_rejet)}</div>` : ''}
-${f.statut == 'Acceptée' ? `<div class="box ok"><b>Réglée par la ${esc(f.destinataire)}</b><br>Réponse reçue le ${jour(f.date_envoi)}.</div>` : `<h2>Six contrôles avant l’envoi</h2><ul class="ctrl">${f.controles.map(c => `<li class="${c.ok ? '' : 'ko'}"><span>${c.ok ? '✓' : '✕'}</span><div><b>${c.nom}</b><br><span class="mut pt">${esc(c.detail)}</span></div></li>`).join('')}</ul>`}
+${f.statut == 'Acceptée' ? `<div class="box ok"><b>Réglée par la ${esc(f.destinataire)}</b><br>Réponse reçue le ${jour(f.date_envoi)}.</div>` : `<h2>Sept contrôles avant l’envoi</h2><ul class="ctrl">${f.controles.map(c => `<li class="${c.ok ? '' : 'ko'}"><span>${c.ok ? '✓' : '✕'}</span><div><b>${c.nom}</b><br><span class="mut pt">${esc(c.detail)}</span></div></li>`).join('')}</ul>`}
 <div class="acts" style="margin-top:18px">${f.statut == 'Acceptée' ? '' : `<button type="button" class="p" data-a="emettre" data-d="${f.id_feuille}" ${bloque ? 'disabled' : ''}>${f.statut == 'Rejetée' ? 'Corriger et renvoyer' : 'Envoyer avec Jisr'}</button>`}${f.statut == 'À envoyer' && f.regime != 'AMO secteur privé' ? btn('brut', 'Envoyer sans Jisr', f.id_feuille) : ''}${btn('imprimer', 'Imprimer')}</div></div></div></div>`;
   },
   async messages() {
@@ -147,7 +150,7 @@ ${f.statut == 'Acceptée' ? `<div class="box ok"><b>Réglée par la ${esc(f.dest
   async agenda() {
     const l = await api('GET', 'rendezvous'), adm = E.moi.role == 'admission', jours = [...new Set(l.map(r => r.debut.slice(0, 10)))].filter(d => d >= E.date);
     return tete(adm ? 'Agenda' : 'Mon agenda', 'Créneaux de 30 minutes, du lundi au vendredi.', adm ? btn('rdv', 'Nouveau rendez-vous', '', 'p') : '')
-      + (jours.length ? jours.map(d => bloc(d == E.date ? `Aujourd’hui, ${jour(d)}` : jour(d), table(['Heure', 'Patient', 'Médecin', 'Motif', ''], l.filter(r => r.debut.startsWith(d)).map(r => [`<b>${r.debut.slice(11)}</b>`, qui({ ...r, date_naissance: r.date_naissance || '' }), `${esc(r.medecin)}<br><span class="mut pt">${esc(r.specialite)}</span>`, esc(r.motif), r.statut != 'Prévu' || !adm ? statut(r.statut) : `<div class="acts">${d == E.date ? btn('accueillir', 'Le patient est là', r.id_rdv, 'p') : ''}${btn('annuler', 'Annuler', r.id_rdv)}</div>`]), ''))).join('') : '<p>Aucun rendez-vous à venir.</p>');
+      + (jours.length ? jours.map(d => bloc(d == E.date ? `Aujourd’hui, ${jour(d)}` : jour(d), table(['Heure', 'Patient', 'Médecin', 'Motif', ''], l.filter(r => r.debut.startsWith(d)).map(r => [`<b>${r.debut.slice(11)}</b>`, qui({ ...r, date_naissance: r.date_naissance || '' }), `${esc(r.medecin)}<br><span class="mut pt">${esc(r.specialite)}</span>`, esc(r.motif) + (r.video ? '<br>' + tag('Vidéo') : ''), r.statut != 'Prévu' || !adm ? (r.video && !adm && r.statut == 'Prévu' && d == E.date ? btn('salle', 'Ouvrir la salle vidéo', r.id_rdv, 'p') : statut(r.statut)) : `<div class="acts">${d == E.date && !r.video ? btn('accueillir', 'Le patient est là', r.id_rdv, 'p') : ''}${btn('annuler', 'Annuler', r.id_rdv)}</div>`]), ''))).join('') : '<p>Aucun rendez-vous à venir.</p>');
   },
   async consultations() {
     const l = await api('GET', 'consultations');
@@ -156,8 +159,8 @@ ${f.statut == 'Acceptée' ? `<div class="box ok"><b>Réglée par la ${esc(f.dest
   async dossier() {
     const p = cache.dossier = await api('GET', 'dossiers/' + encodeURIComponent(cible));
     return `<div class="tete"><div class="qui" style="gap:20px">${zellige(p, 92)}<div><h1>${esc(p.prenom)} ${esc(p.nom)}</h1><p class="mut">${p.id_patient}, ${p.age} ans, ${esc(p.regime)}</p></div></div></div>
-<div class="deux"><div class="box ${p.allergies ? 'ko' : ''}"><b>Allergies :</b> ${esc(p.allergies || 'aucune connue')}</div><div class="box"><b>Antécédents :</b> ${esc(p.antecedents || 'aucun connu')}</div></div>`
-      + p.consultations.map(c => bloc(esc(c.motif), `<p class="mut">${jour(c.date_soin)}, ${esc(c.medecin)}</p><p>${esc(c.observation || 'Compte rendu à rédiger.')}</p>${c.diagnostic ? `<p><b>Diagnostic :</b> ${esc(c.diagnostic)}</p>` : ''}${c.prescription ? `<p><b>Prescription :</b> ${esc(c.prescription)}</p>` : ''}${c.analyses.map(a => `<p>${esc(a.libelle)} : ${mesure(a)}</p>`).join('')}<div class="acts" style="margin-top:12px">${btn('rediger', c.observation ? 'Modifier le compte rendu' : 'Rédiger le compte rendu', c.id_consultation)}${btn('analyser', 'Demander une analyse', c.id_consultation)}</div>`)).join('');
+<div class="deux"><div class="box ${p.allergies ? 'ko' : ''}"><b>Allergies :</b> ${esc(p.allergies || 'aucune connue')}</div><div class="box"><b>Antécédents :</b> ${esc(p.antecedents || 'aucun connu')}</div></div><p style="margin-top:8px">${btn('allergies', 'Modifier les allergies et antécédents', '', 'lien')}</p>`
+      + p.consultations.map(c => bloc(esc(c.motif), `<p class="mut">${jour(c.date_soin)}, ${esc(c.medecin)}</p><p>${esc(c.observation || 'Compte rendu à rédiger.')}</p>${c.diagnostic ? `<p><b>Diagnostic :</b> ${esc(c.diagnostic)}</p>` : ''}${c.prescription ? `<p><b>Conduite à tenir :</b> ${esc(c.prescription)}</p>` : ''}${c.analyses.map(a => `<p>${esc(a.libelle)} : ${mesure(a)}</p>`).join('')}${clinique.dansConsultation(p, c)}<div class="acts" style="margin-top:12px">${btn('rediger', c.observation ? 'Modifier le compte rendu' : 'Rédiger le compte rendu', c.id_consultation)}${btn('analyser', 'Demander une analyse', c.id_consultation)}${clinique.boutons(c)}</div>`)).join('');
   },
   async analyses() {
     const l = await api('GET', 'analyses');
@@ -186,8 +189,9 @@ ${f.statut == 'Acceptée' ? `<div class="box ok"><b>Réglée par la ${esc(f.dest
     const an = { TSH: 'هرمون الغدة الدرقية (TSH)', GLY: 'سكر الدم', HBA1C: 'السكر التراكمي', CREA: 'الكرياتينين' }, d = x => t(jour(x), new Date(x.slice(0, 10) + 'T12:00').toLocaleDateString('ar-MA', { day: 'numeric', month: 'long', year: 'numeric' }));
     return `<div ${ar ? 'lang="ar" dir="rtl"' : ''}><div class="tete"><div class="qui" style="gap:20px">${zellige(p, 92)}<div><h1>${t('Bonjour', 'مرحبا')} ${esc(ar && p.prenom == 'Salma' ? 'سلمى' : p.prenom)}</h1><p class="mut">${t('Voici votre zellige : il est dessiné à partir de votre identité.', 'هذا زليجك الخاص، مرسوم انطلاقا من هويتك.')}</p></div></div>${btn('langue', t('العربية', 'Français'))}</div>
 <div class="box ${p.gestionnaire == 'CNSS' ? 'ok' : ''}"><b>${t('Votre assurance est gérée par la', 'تأمينكم يدبره')} ${esc(p.gestionnaire || '')}.</b> ${p.affiliation.regime == 'PUBLIC' ? E.jours > 0 ? t('Le 1er février 2027, la CNSS prend le relais. Vous n’avez rien à faire et votre taux ne change pas.', 'ابتداء من فاتح فبراير 2027 يتولى CNSS التدبير. لا يلزمكم أي إجراء ونسبة التغطية لا تتغير.') : t('Votre taux n’a pas changé.', 'نسبة التغطية لم تتغير.') : ''}</div>
-${bloc(t('Mes rendez-vous', 'مواعيدي'), table([t('Date', 'التاريخ'), t('Médecin', 'الطبيب'), ''], p.rendezvous.filter(r => r.debut.slice(0, 10) >= E.date).map(r => [`<b>${d(r.debut)}, ${r.debut.slice(11)}</b>`, esc(r.medecin), `<div class="acts">${s(r.statut)}${r.statut == 'Prévu' ? btn('monannul', t('Annuler', 'إلغاء'), r.id_rdv) : ''}</div>`]), t('Aucun rendez-vous à venir.', 'لا توجد مواعيد قادمة.')) + `<div class="acts" style="margin-top:14px">${btn('monrdv', t('Prendre rendez-vous', 'حجز موعد'), '', 'p')}</div>`)}
+${bloc(t('Mes rendez-vous', 'مواعيدي'), table([t('Date', 'التاريخ'), t('Médecin', 'الطبيب'), ''], p.rendezvous.filter(r => r.debut.slice(0, 10) >= E.date).map(r => [`<b>${d(r.debut)}, ${r.debut.slice(11)}</b>`, esc(r.medecin) + (r.video ? ' ' + tag(t('Vidéo', 'فيديو')) : ''), `<div class="acts">${r.video && r.statut == 'Prévu' && r.debut.startsWith(E.date) ? btn('salle', t('Rejoindre la vidéo', 'الانضمام إلى الفيديو'), r.id_rdv, 'p') : ''}${s(r.statut)}${r.statut == 'Prévu' ? btn('monannul', t('Annuler', 'إلغاء'), r.id_rdv) : ''}</div>`]), t('Aucun rendez-vous à venir.', 'لا توجد مواعيد قادمة.')) + `<div class="acts" style="margin-top:14px">${btn('monrdv', t('Prendre rendez-vous', 'حجز موعد'), '', 'p')}</div>`)}
 ${bloc(t('Mes feuilles de soins', 'أوراق العلاج'), table([t('Soins', 'العلاج'), t('Organisme', 'الهيئة'), t('Suivi', 'الحالة'), t('Pris en charge', 'مبلغ التغطية')], p.feuilles.map(f => [d(f.date_soin), org(f.gestionnaire), s(f.statut), `<b>${ar ? dh(f.amo).replace('DH', 'درهم') : dh(f.amo)}</b>`]), t('Aucune feuille.', 'لا توجد أوراق.')))}
+${clinique.dansEspace(p)}
 ${bloc(t('Mes analyses', 'تحاليلي'), p.consultations.flatMap(c => c.analyses).map(a => `<p>${esc(t(a.libelle, an[a.code]))} : ${a.statut == 'Validée' ? `<b dir="ltr">${nb(a.valeur)} ${esc(a.unite)}</b>` : tag(t('En attente', 'في الانتظار'), 'y')}</p>`).join('') || `<p class="mut">${t('Aucune analyse.', 'لا توجد تحاليل.')}</p>`)}
 ${bloc(t('Qui a consulté mon dossier', 'من اطلع على ملفي'), p.acces.slice(0, 8).map(a => `<p>${esc(a.role)} : ${esc(a.action.toLowerCase())} <span class="mut pt">${esc(a.horodatage.slice(0, 16))} UTC</span></p>`).join('') || `<p class="mut">${t('Personne pour le moment.', 'لا أحد حتى الآن.')}</p>`)}</div>`;
   },
@@ -208,7 +212,7 @@ const medecins = () => options(E.medecins.map(m => [m.inpe, `${m.nom}, ${m.speci
 function choisirCreneau(titre, avant, envoyer) {
   let d = new Date(E.date + 'T12:00'); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1);
   const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  fenetre(titre, `${avant}<div class="g2"><label>Médecin<select name="inpe">${medecins()}</select></label><label>Jour<input type="date" name="jour" value="${iso}" min="${E.date}" max="2027-03-31" required></label></div><div><p style="font-weight:500;margin-bottom:6px">Heure</p><div class="creneaux" id="cr"></div></div><label>Motif<input name="motif" maxlength="200" required></label>`, 'Réserver', v => { if (!v.heure) throw Error('Choisir une heure.'); return envoyer({ ...v, debut: `${v.jour}T${v.heure}` }) });
+  fenetre(titre, `${avant}<div class="g2"><label>Médecin<select name="inpe">${medecins()}</select></label><label>Jour<input type="date" name="jour" value="${iso}" min="${E.date}" max="2027-03-31" required></label></div><div><p style="font-weight:500;margin-bottom:6px">Heure</p><div class="creneaux" id="cr"></div></div><div class="g2"><label>Motif<input name="motif" maxlength="200" required></label><label>Lieu<select name="mode">${options([['cabinet', 'À l’hôpital'], ['video', 'En vidéo']])}</select></label></div>`, 'Réserver', v => { if (!v.heure) throw Error('Choisir une heure.'); return envoyer({ ...v, debut: `${v.jour}T${v.heure}` }) });
   const f = dlg.querySelector('form'), maj = async () => { const l = await api('GET', `creneaux?inpe=${f.inpe.value}&jour=${f.jour.value}`).catch(() => []); $('#cr').innerHTML = l.map(h => `<label><input type="radio" name="heure" value="${h}"><span>${h}</span></label>`).join('') || '<p class="mut">Aucun créneau ce jour-là. Choisir un autre jour.</p>' };
   f.inpe.onchange = f.jour.onchange = maj; maj();
 }
@@ -241,7 +245,7 @@ const ACTIONS = {
   admettre(d) { const p = cache.patients.find(x => x.id_patient == d); fenetre(`Admettre ${esc(p.prenom)} ${esc(p.nom)}`, `${p.droits ? '' : `<p class="box ko">${esc(p.droits_detail)}</p>`}<div class="g2"><label>Venue<select name="type">${options([['AMBULATOIRE', 'Consultation'], ['HOSPITALISATION', 'Hospitalisation']])}</select></label><label>Jours d’hospitalisation<input type="number" name="jours" min="1" max="60" value="1"></label></div><label>Médecin<select name="inpe">${medecins()}</select></label><label>Motif<input name="motif" required maxlength="200"></label>`, 'Enregistrer l’admission', async v => { await api('POST', 'consultations', { ...v, id_patient: d }); return 'Admission enregistrée. La feuille de soins est ouverte.' }) },
   rattacher(d) { fenetre('Rattacher au régime d’un parent', '<label>Matricule du parent assuré<input name="matricule" required placeholder="PUB-700102"></label><p class="mut pt">Pour l’essai : PUB-700102 ou PRV-900103.</p>', 'Rattacher', async v => { await api('POST', `patients/${d}/rattacher`, v); return 'Rattachement enregistré.' }) },
   nouveau() { fenetre('Nouveau patient', `<p class="box">Saisir uniquement des données inventées.</p><div class="g2"><label>Nom<input name="nom" required maxlength="80"></label><label>Prénom<input name="prenom" required maxlength="80"></label><label>Date de naissance<input type="date" name="date_naissance" required max="${E.date}"></label><label>Sexe<select name="sexe">${options([['F', 'Féminin'], ['M', 'Masculin']])}</select></label><label>CIN (facultatif)<input name="cin" maxlength="12"></label><label>Ville<input name="ville" maxlength="60"></label><label>Régime<select name="regime">${options([['PUBLIC', 'AMO secteur public'], ['PRIVE', 'AMO secteur privé'], ['ETUDIANT', 'AMO étudiants']])}</select></label><label>Matricule<input name="matricule" required maxlength="30"></label><label>Qualité<select name="qualite">${options(['assuré', 'conjoint', 'enfant', 'étudiant'].map(x => [x, x]))}</select></label><label style="align-content:end"><span class="acts"><input type="checkbox" name="certificat" value="1"> Certificat de scolarité</span></label></div>`, 'Créer le dossier', async v => { const p = await api('POST', 'patients', v); return `Dossier ${p.id_patient} créé.` }) },
-  rediger(d) { const c = cache.dossier.consultations.find(x => x.id_consultation == d); fenetre('Compte rendu', `<label>Observation<textarea name="observation" required>${esc(c.observation)}</textarea></label><label>Diagnostic<input name="diagnostic" value="${esc(c.diagnostic)}"></label><label>Prescription<textarea name="prescription">${esc(c.prescription)}</textarea></label><p class="mut pt">Le diagnostic reste dans l’hôpital. Il n’est pas envoyé à l’assurance.</p>`, 'Enregistrer', async v => { await api('PUT', 'consultations/' + d, v); return 'Compte rendu enregistré.' }) },
+  rediger(d) { const c = cache.dossier.consultations.find(x => x.id_consultation == d); fenetre('Compte rendu', `<label>Observation<textarea name="observation" required>${esc(c.observation)}</textarea></label><label>Diagnostic<input name="diagnostic" value="${esc(c.diagnostic)}"></label><label>Conduite à tenir<textarea name="prescription">${esc(c.prescription)}</textarea></label><p class="mut pt">Le diagnostic reste dans l’hôpital. Il n’est pas envoyé à l’assurance.</p>`, 'Enregistrer', async v => { await api('PUT', 'consultations/' + d, v); return 'Compte rendu enregistré.' }) },
   analyser(d) { fenetre('Demander une analyse', `<label>Analyse<select name="code">${options(E.analyses.map(a => [a.code, a.libelle]))}</select></label>`, 'Envoyer au laboratoire', async v => { await api('POST', 'analyses', { ...v, id_consultation: d }); return 'Demande envoyée au laboratoire.' }) },
   compte() { fenetre('Nouveau compte', `<label>Nom complet<input name="nom" required maxlength="80"></label><div class="g2"><label>Identifiant<input name="identifiant" required minlength="3" maxlength="40" autocomplete="off"></label><label>Mot de passe<input name="mot_de_passe" type="password" required minlength="8" autocomplete="new-password"></label></div><label>Profil<select name="role">${options(Object.entries(ROLES).map(([k, v]) => [k, v[0]]))}</select></label><label data-pour="medecin" hidden>Médecin<select name="inpe">${medecins()}</select></label><label data-pour="patient" hidden>Dossier du patient<input name="id_patient" placeholder="IPP-1003"></label>`, 'Créer le compte', async v => { await api('POST', 'comptes', v); return 'Compte créé.' }); const f = dlg.querySelector('form'); f.role.onchange = () => f.querySelectorAll('[data-pour]').forEach(x => x.hidden = x.dataset.pour != f.role.value) },
 };
@@ -261,6 +265,7 @@ document.addEventListener('submit', async e => {
     if (f.dataset.f == 'resultat') { await api('POST', 'resultats/' + f.dataset.d, v); dire('Résultat validé et transmis au médecin.'); dessiner(1) }
   } catch (x) { dire(x.message, 1) }
 });
+const clinique = brancher({ VUES, ACTIONS, api, esc, jour, court, tag, btn, tete, qui, table, bloc, org, options, medecins, fenetre, dire, aller, dessiner, sauver, etat: () => E, cible: () => cible, cache: () => cache, arabe: () => arabe });
 addEventListener('hashchange', () => dessiner());
 
 if (localStorage.jisr) {

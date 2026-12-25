@@ -54,6 +54,7 @@ class Espace(DurableObject):
     async def appel(self, methode, adresse, corps, jeton):
         if database.est_vide(self.cx):
             return json.dumps([404, {"erreur": "Cet espace n’existe pas ou a été effacé."}, None])
+        self._transaction(lambda: (200, database.mettre_a_niveau(self.cx)))
         resultat = self._transaction(lambda: api.traiter(self.cx, methode, adresse, corps, jeton))
         if methode == "POST":
             self._repousser_fin()

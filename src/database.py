@@ -1,5 +1,5 @@
 """Tables SQLite et données fictives de départ."""
-from modules import comptes, fse, his, journal, rendezvous
+from modules import accords, comptes, fse, his, imagerie, journal, rendezvous
 
 TABLES = """
 CREATE TABLE IF NOT EXISTS Parametre (cle TEXT PRIMARY KEY, valeur TEXT);
@@ -51,6 +51,34 @@ CREATE TABLE IF NOT EXISTS RendezVous (
     debut TEXT NOT NULL,                     -- AAAA-MM-JJTHH:MM
     motif TEXT NOT NULL,
     statut TEXT NOT NULL DEFAULT 'Prévu' CHECK (statut IN ('Prévu','Venu','Annulé')));
+CREATE TABLE IF NOT EXISTS Examen (
+    id_examen INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_consultation INTEGER NOT NULL REFERENCES Consultation(id_consultation),
+    code TEXT NOT NULL REFERENCES Tarif(code), numero TEXT NOT NULL, etude_uid TEXT NOT NULL,
+    indication TEXT NOT NULL, compte_rendu TEXT DEFAULT '', date_demande TEXT, date_examen TEXT,
+    statut TEXT NOT NULL DEFAULT 'Demandé' CHECK (statut IN ('Demandé','Images reçues','Interprété')));
+CREATE TABLE IF NOT EXISTS Ordonnance (
+    id_ordonnance INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_consultation INTEGER NOT NULL REFERENCES Consultation(id_consultation), date TEXT NOT NULL, justification TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS LigneOrdonnance (
+    id_ligne INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_ordonnance INTEGER NOT NULL REFERENCES Ordonnance(id_ordonnance),
+    code TEXT NOT NULL, posologie TEXT NOT NULL, jours INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS Accord (
+    id_accord INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_patient TEXT NOT NULL REFERENCES Patient(id_patient),
+    id_consultation INTEGER REFERENCES Consultation(id_consultation),
+    inpe TEXT NOT NULL REFERENCES Professionnel(inpe), jours INTEGER NOT NULL,
+    date_prevue TEXT NOT NULL, date_demande TEXT NOT NULL, destinataire TEXT NOT NULL,
+    statut TEXT NOT NULL CHECK (statut IN ('Accordé','Refusé')), numero TEXT DEFAULT '', motif TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS Teleconsultation (
+    id_rdv INTEGER PRIMARY KEY REFERENCES RendezVous(id_rdv),
+    consentement INTEGER DEFAULT 0, entree INTEGER DEFAULT 0, numero INTEGER DEFAULT 0,
+    offre TEXT DEFAULT '', reponse TEXT DEFAULT '',  -- mise en relation WebRTC, effacée à la fin
+    id_consultation INTEGER REFERENCES Consultation(id_consultation));
+CREATE TABLE IF NOT EXISTS TeleMessage (
+    id_message INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_rdv INTEGER NOT NULL REFERENCES Teleconsultation(id_rdv), role TEXT NOT NULL, heure TEXT NOT NULL, texte TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS Utilisateur (
     identifiant TEXT PRIMARY KEY, nom TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('admission','medecin','labo','facturation','patient','direction')),
@@ -66,7 +94,7 @@ CREATE TABLE IF NOT EXISTS Journal (
 """
 
 # Tarifs de démonstration : C, CS, Z et F viennent de la grille conventionnelle de 2006,
-# les analyses sont calculées avec B = 1,10 DH. À remplacer par les référentiels officiels.
+# les analyses sont calculées avec B = 1,10 DH, les prix d'imagerie sont inventés. À remplacer par les référentiels officiels.
 TARIFS = [
     ("C", "Consultation de médecine générale", 80, None, None, None, None),
     ("CS", "Consultation spécialisée", 150, None, None, None, None),
@@ -75,6 +103,9 @@ TARIFS = [
     ("HBA1C", "Hémoglobine glyquée (B100)", 110, "%", 4.0, 6.0, "4548-4"),
     ("CREA", "Créatinine (B30)", 33, "mg/L", 6.0, 12.0, None),
     ("TSH", "TSH (B250)", 275, "mUI/L", 0.4, 4.0, "3016-3"),
+    ("RXT", "Radiographie du thorax", 150, None, None, None, None),
+    ("SCT", "Scanner abdominal", 1000, None, None, None, None),
+    ("IRM", "IRM cérébrale", 2000, None, None, None, None),
 ]
 PROFESSIONNELS = [
     ("000000101", "Dr Leïla Berrada", "Médecine générale", "C"),
@@ -102,6 +133,7 @@ AFFILIATIONS = [
     ("IPP-1008", "PRIVE", "PRV-900108", "assuré", 0, 0, ""),
 ]
 RENDEZ_VOUS = [
+    ("IPP-1001", "000000101", "2027-01-29T14:00", "Renouvellement du traitement", "video"),
     ("IPP-1006", "000000103", "2027-01-29T09:00", "Suivi de tension"),
     ("IPP-1007", "000000102", "2027-01-29T10:30", "Contrôle du diabète"),
     ("IPP-1005", "000000101", "2027-01-29T11:00", "Certificat médical"),
@@ -122,13 +154,24 @@ def creer_tables(connexion):
     connexion.executescript(TABLES)
 
 
+def mettre_a_niveau(connexion):
+    """Ajoute à un espace déjà ouvert les tables et les tarifs apparus depuis sa création."""
+    if connexion.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='TeleMessage'").fetchone():
+        return
+    creer_tables(connexion)
+    for tarif in TARIFS:
+        connexion.execute("INSERT OR IGNORE INTO Tarif VALUES (?,?,?,?,?,?,?)", tarif)
+    connexion.execute("""INSERT INTO Accord (id_patient,id_consultation,inpe,jours,date_prevue,date_demande,destinataire,statut,numero)
+        SELECT id_patient, id_consultation, inpe, 60, date_soin, date_soin, 'CNOPS', 'Accordé', 'AP-REPRISE' FROM Consultation WHERE type='HOSPITALISATION'""")
+
+
 def est_vide(connexion):
     return connexion.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='Patient'").fetchone()[0] == 0
 
 
 def vider(connexion):
     """Efface l'activité et les patients. Les comptes et les sessions restent."""
-    for table in ("Acte", "Feuille", "Analyse", "Consultation", "RendezVous", "Affiliation", "Message",
+    for table in ("TeleMessage", "Teleconsultation", "LigneOrdonnance", "Ordonnance", "Examen", "Accord", "Acte", "Feuille", "Analyse", "Consultation", "RendezVous", "Affiliation", "Message",
                   "IdentiteCnss", "Journal", "Patient", "Tarif", "Professionnel", "Parametre"):
         connexion.execute(f"DELETE FROM {table}")
     connexion.execute("DELETE FROM sqlite_sequence")
@@ -162,15 +205,17 @@ def remplir(connexion):
     his.ouvrir_consultation(connexion, "IPP-1008", "000000101", "AMBULATOIRE", "Lombalgie", 1)
     # Situation de départ : trois jours avant le transfert
     date_du_jour("2027-01-27")
+    accords.demander(connexion, "IPP-1002", "000000102", 3, "2027-01-27")
     id_h = his.ouvrir_consultation(connexion, "IPP-1002", "000000102", "HOSPITALISATION", "Diabète déséquilibré", 3)
     his.completer_consultation(connexion, id_h, "Adaptation du traitement pendant le séjour.", "Diabète de type 2 déséquilibré", "Metformine 850 mg, 2 par jour")
     date_du_jour("2027-01-29")
     id_c = his.ouvrir_consultation(connexion, "IPP-1001", "000000101", "AMBULATOIRE", "Fatigue persistante", 1)
     his.demander_analyse(connexion, id_c, "TSH")
-    his.ouvrir_consultation(connexion, "IPP-1003", "000000103", "AMBULATOIRE", "Palpitations", 1)
+    id_p = his.ouvrir_consultation(connexion, "IPP-1003", "000000103", "AMBULATOIRE", "Palpitations", 1)
+    imagerie.demander(connexion, id_p, "RXT", "Palpitations, recherche d’une anomalie du cœur")
     his.ouvrir_consultation(connexion, "IPP-1004", "000000101", "AMBULATOIRE", "Gêne respiratoire", 1)
-    for ipp, inpe, debut, motif in RENDEZ_VOUS:
-        rendezvous.prendre(connexion, ipp, inpe, debut, motif)
+    for ipp, inpe, debut, motif, *mode in RENDEZ_VOUS:
+        rendezvous.prendre(connexion, ipp, inpe, debut, motif, *mode)
     journal.ecrire(connexion, "Système", "Données fictives chargées", "Base")
 
 

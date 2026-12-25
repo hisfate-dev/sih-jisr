@@ -8,15 +8,20 @@ import json
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import database
-from modules import comptes, droits, fse, his, identites, interop, journal, pilotage, rendezvous
+from modules import (accords, comptes, droits, fse, his, identites, imagerie, interop, journal, ordonnances, pilotage,
+                     rendezvous, teleconsultation)
 
 TOUS = set(comptes.ROLES)
 ACCES = {  # (ressource, méthode) : profils autorisés. Toute autre combinaison est refusée.
     ("etat", "GET"): TOUS, ("date", "POST"): TOUS, ("reinitialiser", "POST"): TOUS,
     ("patients", "GET"): {"admission", "medecin"}, ("patients", "POST"): {"admission"},
-    ("dossiers", "GET"): {"medecin"},
+    ("dossiers", "GET"): {"medecin"}, ("dossiers", "PUT"): {"medecin"},
     ("consultations", "GET"): {"medecin"}, ("consultations", "POST"): {"admission"}, ("consultations", "PUT"): {"medecin"},
     ("analyses", "GET"): {"medecin", "labo"}, ("analyses", "POST"): {"medecin"}, ("resultats", "POST"): {"labo"},
+    ("examens", "GET"): {"medecin", "labo"}, ("examens", "POST"): {"medecin"}, ("examens", "PUT"): {"labo"},
+    ("ordonnances", "POST"): {"medecin"},
+    ("accords", "GET"): {"admission"}, ("accords", "POST"): {"admission"},
+    ("salles", "GET"): {"medecin", "patient"}, ("salles", "POST"): {"medecin", "patient"},
     ("feuilles", "GET"): {"facturation"}, ("feuilles", "POST"): {"facturation"},
     ("messages", "GET"): {"facturation"}, ("convertir", "POST"): {"facturation"},
     ("identites", "GET"): {"admission"}, ("identites", "POST"): {"admission"},
@@ -32,7 +37,9 @@ def _etat(cx, moi):
     return {"moi": moi, "date": jour, "transfert": droits.TRANSFERT, "gestionnaire_public": droits.gestionnaire("PUBLIC", jour),
             "jours": (date.fromisoformat(droits.TRANSFERT) - date.fromisoformat(jour)).days,
             "medecins": [dict(l) for l in cx.execute("SELECT * FROM Professionnel")],
-            "analyses": [dict(l) for l in cx.execute("SELECT code, libelle FROM Tarif WHERE unite IS NOT NULL")]}
+            "analyses": [dict(l) for l in cx.execute("SELECT code, libelle FROM Tarif WHERE unite IS NOT NULL")],
+            "examens": [dict(l) | {"modalite": imagerie.EXAMENS[l["code"]][0]} for l in cx.execute("SELECT code, libelle FROM Tarif") if l["code"] in imagerie.EXAMENS],
+            "medicaments": [{"code": c, "nom": m[0]} for c, m in ordonnances.MEDICAMENTS.items()]}
 
 
 def _router(cx, methode, ressource, cible, action, requete, d, moi):
@@ -69,6 +76,10 @@ def _router(cx, methode, ressource, cible, action, requete, d, moi):
         return his.fiche_admin(cx, ipp)
 
     if ressource == "dossiers" and cible:
+        if not lire:
+            his.noter_allergies(cx, cible, d["allergies"], d["antecedents"])
+            noter("Allergies et antécédents mis à jour", cible)
+            return his.dossier_medical(cx, cible)
         noter("Consultation du dossier médical", cible)
         return his.dossier_medical(cx, cible)
 
@@ -93,6 +104,51 @@ def _router(cx, methode, ressource, cible, action, requete, d, moi):
     if ressource == "resultats":
         noter("Résultat validé", his.valider_resultat(cx, int(cible), float(str(d["valeur"]).replace(",", "."))))
         return his.analyses(cx)
+
+    if ressource == "examens":
+        if lire and cible:
+            examen = imagerie.image(cx, int(cible))
+            noter("Consultation d’une image", examen["id_patient"])
+            return examen
+        if methode == "POST":
+            ipp = imagerie.demander(cx, int(d["id_consultation"]), d["code"], d["indication"])
+            noter("Demande d’imagerie", ipp)
+            return his.dossier_medical(cx, ipp)
+        if methode == "PUT":
+            if action == "images":
+                noter("Images reçues dans le PACS", imagerie.acquerir(cx, int(cible)))
+            else:
+                noter("Compte rendu d’imagerie", imagerie.conclure(cx, int(cible), d["compte_rendu"]))
+        return imagerie.lister(cx)
+    if ressource == "ordonnances":
+        id_c = int(d["id_consultation"])
+        if cible == "verifier":
+            return ordonnances.controler(cx, id_c, d["lignes"])
+        ipp, id_o = ordonnances.prescrire(cx, id_c, d["lignes"], d.get("justification", ""))
+        noter("Ordonnance signée", ipp)
+        return {"id_ordonnance": id_o}
+    if ressource == "accords":
+        if lire:
+            return accords.lister(cx)
+        r = accords.demander(cx, d["id_patient"], d["inpe"], int(d["jours"]), d["date_prevue"])
+        noter(f"Accord préalable, {r['destinataire']} : {r['statut'].lower()}", d["id_patient"])
+        return r
+    if ressource == "salles" and cible:
+        id_rdv = int(cible)
+        if lire:
+            return teleconsultation.etat(cx, id_rdv, moi)
+        if action == "entrer":
+            salle = teleconsultation.entrer(cx, id_rdv, moi, bool(d.get("consentement")))
+            noter("Entrée en téléconsultation", salle["id_patient"])
+            return salle
+        if action == "signal":
+            return teleconsultation.signaler(cx, id_rdv, moi, d["description"], d.get("numero", 0))
+        if action == "message":
+            return teleconsultation.ecrire(cx, id_rdv, moi, d["texte"])
+        if action == "terminer" and role == "medecin":
+            ipp = teleconsultation.terminer(cx, id_rdv, moi)
+            noter("Téléconsultation terminée", ipp)
+            return {"id_patient": ipp}
 
     if ressource == "feuilles":
         if lire:
@@ -126,14 +182,14 @@ def _router(cx, methode, ressource, cible, action, requete, d, moi):
         elif action == "annuler":
             noter("Rendez-vous annulé", rendezvous.annuler(cx, int(cible)))
         else:
-            rendezvous.prendre(cx, d["id_patient"], d["inpe"], d["debut"], d["motif"])
+            rendezvous.prendre(cx, d["id_patient"], d["inpe"], d["debut"], d["motif"], d.get("mode", "cabinet"))
             noter("Rendez-vous pris", d["id_patient"])
         return rendezvous.lister(cx)
     if ressource == "mes-rendezvous":
         if action == "annuler":
             rendezvous.annuler(cx, int(cible), moi["id_patient"])
         else:
-            rendezvous.prendre(cx, moi["id_patient"], d["inpe"], d["debut"], d["motif"])
+            rendezvous.prendre(cx, moi["id_patient"], d["inpe"], d["debut"], d["motif"], d.get("mode", "cabinet"))
         noter("Rendez-vous annulé" if action else "Rendez-vous pris en ligne", moi["id_patient"])
         return rendezvous.lister(cx, moi["id_patient"])
 

@@ -1,4 +1,5 @@
 """Tests automatiques : python -m unittest discover tests"""
+import base64
 import json
 import sys
 import unittest
@@ -8,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import api
 import base
 import database
-from modules import comptes, droits, identites, interop, journal, rendezvous
+from modules import comptes, droits, identites, interop, journal, ordonnances, rendezvous
 
 comptes.TOURS = 10  # le calcul lent n'apporte rien aux tests
 
@@ -205,6 +206,109 @@ class TestJisr(unittest.TestCase):
         for (ressource, methode), permis in api.ACCES.items():
             for role in set(comptes.ROLES) - permis:
                 self.assertEqual(self.brut(methode, ressource, self.jetons[role])[0], 403, (ressource, role))
+
+    # Accord préalable
+    def test_t29_feuille_retenue_sans_accord(self):
+        self.appel("POST", "consultations", "admission", id_patient="IPP-1007", inpe="000000102", type="HOSPITALISATION", motif="Bilan", jours=4)
+        f = self.feuille("IPP-1007")["id_feuille"]
+        self.assertIn("Aucun accord", self.appel("POST", f"feuilles/{f}/emettre", "facturation", 400)["erreur"])
+        self.assertEqual(len(self.appel("GET", "accords", "admission")["attente"]), 1)
+        r = self.appel("POST", "accords", "admission", id_patient="IPP-1007", inpe="000000102", jours=4, date_prevue="2027-01-29")
+        self.assertEqual((r["statut"], r["destinataire"]), ("Accordé", "CNSS"))
+        self.assertEqual(self.appel("POST", f"feuilles/{f}/emettre", "facturation")["statut"], "Acceptée")
+
+    def test_t30_accord_cnops_repris_par_la_cnss(self):
+        self.appel("POST", "accords", "admission", id_patient="IPP-1006", inpe="000000103", jours=5, date_prevue="2027-02-02")
+        self.aller_au("2027-02-02")
+        self.appel("POST", "consultations", "admission", id_patient="IPP-1006", inpe="000000103", type="HOSPITALISATION", motif="Bilan", jours=5)
+        f = self.feuille("IPP-1006")
+        self.assertIn("repris par la CNSS", next(c["detail"] for c in f["controles"] if c["nom"] == "Accord préalable"))
+        self.assertEqual(self.appel("POST", f"feuilles/{f['id_feuille']}/emettre", "facturation")["destinataire"], "CNSS")
+
+    def test_t31_accord_refuse(self):
+        d = dict(inpe="000000101", date_prevue="2027-02-03")
+        self.assertIn("15 jours", self.appel("POST", "accords", "admission", id_patient="IPP-1001", jours=20, **d)["motif"])
+        self.assertEqual(self.appel("POST", "accords", "admission", id_patient="IPP-1005", jours=2, **d)["statut"], "Refusé")
+        self.appel("POST", "accords", "admission", 400, id_patient="IPP-1001", jours=2, inpe="000000101", date_prevue="2026-12-01")
+
+    def test_t32_sejour_plus_long_que_l_accord(self):
+        self.appel("POST", "accords", "admission", id_patient="IPP-1001", inpe="000000101", jours=2, date_prevue="2027-01-29")
+        self.appel("POST", "consultations", "admission", id_patient="IPP-1001", inpe="000000101", type="HOSPITALISATION", motif="Bilan", jours=6)
+        self.assertIn("séjour de 6", self.appel("GET", "accords", "admission")["attente"][0]["detail"])
+
+    # Ordonnance
+    def consultation(self, ipp):
+        return next(c["id_consultation"] for c in self.appel("GET", "consultations", "medecin") if c["id_patient"] == ipp)
+
+    def test_t33_allergie_bloque_l_ordonnance(self):
+        ligne = dict(code="AMOX1G", posologie="1 matin et soir", jours=6)
+        c = self.consultation("IPP-1001")
+        self.assertIn("allergique", self.appel("POST", "ordonnances", "medecin", 400, id_consultation=c, lignes=[ligne])["erreur"])
+        prudence = [ligne | {"code": "CEFIX200"}]
+        self.assertEqual(self.appel("POST", "ordonnances/verifier", "medecin", id_consultation=c, lignes=prudence)[0]["niveau"], "prudence")
+        self.assertIn("justification", self.appel("POST", "ordonnances", "medecin", 400, id_consultation=c, lignes=prudence)["erreur"])
+        self.appel("POST", "ordonnances", "medecin", id_consultation=c, lignes=prudence, justification="Déjà bien toléré")
+        self.assertEqual(ordonnances.verifier("Aspirine", ["IBU400"])[0]["niveau"], "interdit")
+        self.assertEqual(ordonnances.verifier("Latex", ["PARA500"])[0]["niveau"], "prudence")
+        self.assertEqual(ordonnances.verifier("", ["AMOX1G"]), [])
+
+    def test_t34_le_patient_voit_son_ordonnance(self):
+        self.appel("POST", "ordonnances", "medecin", id_consultation=self.consultation("IPP-1001"), lignes=[dict(code="LEVO50", posologie="1 le matin", jours=90)])
+        noms = [l["nom"] for c in self.appel("GET", "mon-espace", "patient")["consultations"] for o in c["ordonnances"] for l in o["lignes"]]
+        self.assertEqual(noms, ["Lévothyroxine 50 µg, comprimé"])
+
+    # Imagerie
+    def test_t35_circuit_imagerie(self):
+        e = self.appel("GET", "examens", "labo")[0]["id_examen"]
+        self.appel("GET", f"examens/{e}", "medecin", 400)
+        self.appel("PUT", f"examens/{e}", "labo", 400, compte_rendu="Trop tôt")
+        self.appel("PUT", f"examens/{e}/images", "labo")
+        self.assertEqual(self.feuille("IPP-1003")["total"], 300)
+        self.appel("PUT", f"examens/{e}", "labo", compte_rendu="Cœur de taille normale.")
+        r = self.appel("GET", f"examens/{e}", "medecin")
+        self.assertEqual((r["statut"], r["nom"]), ("Interprété", "OUAZZANI"))
+        self.appel("GET", f"examens/{e}", "facturation", 403)
+
+    def test_t36_fichier_dicom(self):
+        e = self.appel("GET", "examens", "labo")[0]["id_examen"]
+        self.appel("PUT", f"examens/{e}/images", "labo")
+        octets = base64.b64decode(self.appel("GET", f"examens/{e}", "medecin")["dicom"])
+        self.assertEqual(octets[128:132], b"DICM")
+        self.assertIn("OUAZZANI^Karim".encode(), octets)
+        self.assertEqual(octets[-131072 - 12:-131072], b"\xe0\x7f\x10\x00OW\x00\x00\x00\x00\x02\x00")
+
+    # Téléconsultation
+    def test_t37_teleconsultation(self):
+        r = next(x["id_rdv"] for x in self.appel("GET", "rendezvous", "medecin") if x["video"])
+        self.appel("POST", f"rendezvous/{r}/accueillir", "admission", 400)
+        self.appel("POST", f"salles/{r}/terminer", "medecin", 400)
+        self.appel("POST", f"salles/{r}/entrer", "patient", 400)
+        self.appel("POST", f"salles/{r}/entrer", "patient", consentement=True)
+        self.assertEqual(self.appel("POST", f"salles/{r}/signal", "medecin", description="offre")["numero"], 1)
+        self.assertEqual(self.appel("GET", f"salles/{r}", "patient")["offre"], "offre")
+        self.appel("POST", f"salles/{r}/signal", "patient", description="ancienne", numero=0)
+        self.assertEqual(self.appel("GET", f"salles/{r}", "medecin")["reponse"], "")
+        self.appel("POST", f"salles/{r}/signal", "patient", description="réponse", numero=1)
+        self.assertEqual(self.appel("GET", f"salles/{r}", "medecin")["reponse"], "réponse")
+        self.appel("POST", f"salles/{r}/message", "patient", texte="Bonjour docteur")
+        self.appel("POST", f"salles/{r}/terminer", "patient", 404)
+        self.appel("POST", f"salles/{r}/terminer", "medecin")
+        self.appel("POST", f"salles/{r}/message", "patient", 400, texte="Encore là ?")
+        self.assertIn("Téléconsultation", self.appel("GET", "consultations", "medecin")[0]["motif"])
+
+    def test_t38_salle_reservee(self):
+        r = self.appel("POST", "rendezvous", "admission", id_patient="IPP-1003", inpe="000000103", debut="2027-01-29T15:00", motif="Suivi", mode="video")[-1]
+        r = next(x["id_rdv"] for x in self.appel("GET", "rendezvous", "admission") if x["debut"] == "2027-01-29T15:00")
+        self.appel("GET", f"salles/{r}", "patient", 403)
+        self.appel("GET", f"salles/{r}", "medecin", 403)
+
+    def test_t39_mise_a_niveau_d_un_ancien_espace(self):
+        for table in ("TeleMessage", "Teleconsultation", "LigneOrdonnance", "Ordonnance", "Examen", "Accord"):
+            self.cx.execute(f"DROP TABLE {table}")
+        self.cx.execute("DELETE FROM Tarif WHERE code IN ('RXT','SCT','IRM')")
+        database.mettre_a_niveau(self.cx)
+        self.assertEqual(self.appel("POST", f"feuilles/{self.feuille('IPP-1002')['id_feuille']}/emettre", "facturation")["statut"], "Acceptée")
+        self.assertEqual(len(self.appel("GET", "etat", "medecin")["examens"]), 3)
 
 
 if __name__ == "__main__":

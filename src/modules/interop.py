@@ -30,10 +30,10 @@ def hl7_admission(patient, consultation, professionnel, jour, numero):
         f"PV1|1|{classe}|||||{professionnel['inpe']}^{_propre(professionnel['nom'])}"])
 
 
-def hl7_demande(patient, analyse, tarif, jour, numero):
+def hl7_demande(patient, ordre, tarif, jour, numero, destinataire="LIS"):
     return "\n".join([
-        f"MSH|^~\\&|SIH|{ETABLISSEMENT}|LIS|{ETABLISSEMENT}|{_horodate(jour)}||ORM^O01|MSG{numero:05d}|P|2.5",
-        _pid(patient), f"ORC|NW|ORD{analyse:05d}", f"OBR|1|ORD{analyse:05d}||{tarif['code']}^{_propre(tarif['libelle'])}"])
+        f"MSH|^~\\&|SIH|{ETABLISSEMENT}|{destinataire}|{ETABLISSEMENT}|{_horodate(jour)}||ORM^O01|MSG{numero:05d}|P|2.5",
+        _pid(patient), f"ORC|NW|{ordre}", f"OBR|1|{ordre}||{tarif['code']}^{_propre(tarif['libelle'])}"])
 
 
 def hl7_resultat(patient, analyse, tarif, valeur, jour, numero):
@@ -77,14 +77,27 @@ def fhir_facture(feuille, actes, patient, affiliation, consultation, destinatair
             "entry": [{"resource": r} for r in (fhir_patient(patient, affiliation), couverture, facture)]}
 
 
+def fhir_accord(identifiant, patient, affiliation, inpe, jours, date_prevue, destinataire, jour):
+    """Demande d'accord préalable : une ressource Claim dont l'usage est « preauthorization »."""
+    tarif = {"code": "F", "libelle": "Journée d’hospitalisation", "quantite": jours}
+    acte = tarif | {"tnr": 0, "montant": 0}
+    lot = fhir_facture({"id_feuille": identifiant}, [acte], patient, affiliation, {"type": "HOSPITALISATION", "date_soin": date_prevue, "inpe": inpe}, destinataire, jour)
+    demande = lot["entry"][2]["resource"]
+    demande["use"] = "preauthorization"
+    for ligne in demande["item"]:  # l'accord porte sur une durée, pas sur un montant
+        del ligne["unitPrice"], ligne["net"]
+    del demande["total"]
+    return lot
+
+
 def fhir_reponse(facture, accepte, montant, motif, jour):
     reponse = {"resourceType": "ClaimResponse", "id": "rep-" + facture["id"], "status": "active",
-               "type": facture["type"], "use": "claim", "patient": facture["patient"], "created": jour,
+               "type": facture["type"], "use": facture["use"], "patient": facture["patient"], "created": jour,
                "insurer": facture["insurer"], "request": {"reference": "Claim/" + facture["id"]},
                "outcome": "complete" if accepte else "error"}
-    if accepte:
+    if accepte and montant is not None:
         reponse["total"] = [{"category": {"coding": [{"code": "benefit"}]}, "amount": {"value": montant, "currency": "MAD"}}]
-    else:
+    if not accepte:
         reponse["error"] = [{"code": {"text": motif}}]
     return reponse
 

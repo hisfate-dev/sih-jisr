@@ -4,7 +4,7 @@ import hmac
 import secrets
 import time
 
-ROLES = {"admission": "Admission", "medecin": "Médecin", "labo": "Laboratoire",
+ROLES = {"admission": "Admission", "medecin": "Médecin", "labo": "Laboratoire et imagerie",
          "facturation": "Facturation", "patient": "Patient", "direction": "Direction"}
 TOURS = 60_000               # itérations PBKDF2
 DUREE = 12 * 3600            # une session dure 12 heures

@@ -1,6 +1,6 @@
 """Feuille de soins électronique : calcul, contrôles, envoi et réponse simulée de l'organisme."""
 from datetime import date
-from modules import droits, interop
+from modules import accords, droits, interop
 
 DELAI_JOURS = 60
 
@@ -48,7 +48,7 @@ def _deja_envoye(connexion, id_f, c, actes):
 
 
 def controler(connexion, id_f):
-    """Six contrôles faits avant l'envoi, pour éviter un rejet."""
+    """Sept contrôles faits avant l'envoi, pour éviter un rejet."""
     jour = droits.date_simulee(connexion)
     f, c, p, a, actes = _contexte(connexion, id_f)
     ouverts, detail = droits.verifier(p, a, c["date_soin"])
@@ -56,10 +56,12 @@ def controler(connexion, id_f):
     double = _deja_envoye(connexion, id_f, c, actes)
     dest = droits.gestionnaire(a["regime"], jour)
     part = droits.taux(a, c["type"])
+    accorde, accord = accords.controler(connexion, c)
     return [
         {"nom": "Droits à la date des soins", "ok": ouverts, "detail": detail},
         {"nom": "Organisme gestionnaire", "ok": dest is not None, "detail": f"La {dest} gère ce régime à la date d’envoi." if dest else "Aucun gestionnaire pour ce régime."},
         {"nom": "Taux du régime", "ok": part is not None, "detail": f"Prise en charge de {part:.0%} pour ce soin.".replace("%", " %") if part else "Taux non intégré au prototype pour ce régime."},
+        {"nom": "Accord préalable", "ok": accorde, "detail": accord},
         {"nom": "Identifiant du médecin", "ok": len(c["inpe"]) == 9 and c["inpe"].isdigit(), "detail": f"INPE {c['inpe']}."},
         {"nom": "Délai de dépôt", "ok": 0 <= ecart <= DELAI_JOURS, "detail": "La date d’envoi précède les soins." if ecart < 0 else f"{ecart} jour{'s' if ecart > 1 else ''} depuis les soins, limite de {DELAI_JOURS} jours."},
         {"nom": "Absence de doublon", "ok": double is None, "detail": f"Déjà facturé : {double}." if double else "Aucun acte identique déjà réglé."},
@@ -124,7 +126,7 @@ def lister(connexion, id_patient=None):
 
 
 def emettre_pretes(connexion):
-    """Envoie en une fois toutes les feuilles qui passent les six contrôles."""
+    """Envoie en une fois toutes les feuilles qui passent les sept contrôles."""
     envoyees, montant = 0, 0
     for ligne in connexion.execute("SELECT id_feuille FROM Feuille WHERE statut<>'Acceptée' ORDER BY id_feuille").fetchall():
         id_f = ligne[0]

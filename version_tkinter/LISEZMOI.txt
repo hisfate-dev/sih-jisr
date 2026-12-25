@@ -1,0 +1,12 @@
+Jisr Sehha, version de bureau
+
+Lancer (Python 3.10 ou plus récent, sans Internet et sans rien installer) :
+    python version_tkinter/jisr_sehha_bureau.py
+
+Garder ce dossier à côté du dossier src : la fenêtre utilise les mêmes règles que le site.
+Les données sont enregistrées dans jisr_bureau.db. Supprimer ce fichier pour revenir aux données de départ.
+
+À essayer :
+1. Onglet « Feuilles de soins », choisir la feuille de Mohammed EL IDRISSI : elle dépend de la CNOPS.
+2. Cliquer sur « 1er février 2027 » : elle dépend de la CNSS.
+3. « Envoyer sans Jisr » : la CNOPS la rejette. « Envoyer avec Jisr » : la CNSS l'accepte.

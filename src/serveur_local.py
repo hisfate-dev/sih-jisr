@@ -66,8 +66,9 @@ def lancer(port=8000, chemin=RACINE / "jisr.db", navigateur=True):
     Serveur.connexion = base.ouvrir_locale(chemin)
     if database.est_vide(Serveur.connexion):
         database.initialiser(Serveur.connexion)
-        Serveur.connexion.commit()
-    print(f"Jisr est prêt : http://localhost:{port}  (Ctrl+C pour arrêter)")
+    database.mettre_a_niveau(Serveur.connexion)
+    Serveur.connexion.commit()
+    print(f"Jisr Sehha est prêt : http://localhost:{port}  (Ctrl+C pour arrêter)")
     if navigateur:
         webbrowser.open(f"http://localhost:{port}")
     ThreadingHTTPServer(("127.0.0.1", port), Serveur).serve_forever()

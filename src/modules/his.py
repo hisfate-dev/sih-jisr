@@ -1,6 +1,6 @@
 """HIS et LIS : patients, consultations, demandes d'analyses et résultats."""
 from datetime import date
-from modules import droits, fse, interop
+from modules import accords, droits, fse, imagerie, interop, ordonnances
 
 
 def patient(connexion, id_patient):
@@ -81,6 +81,8 @@ def ouvrir_consultation(connexion, id_patient, inpe, type_soin, motif, jours):
     interop.enregistrer(connexion, jour, "SIH", "Jisr", "HL7 v2", "ADT^A01", message, id_patient)
     fse.ajouter_acte(connexion, id_c, "F" if type_soin == "HOSPITALISATION" else medecin["code_acte"],
                      jours if type_soin == "HOSPITALISATION" else 1)
+    if type_soin == "HOSPITALISATION":
+        accords.rattacher(connexion, id_patient, id_c)
     return id_c
 
 
@@ -99,7 +101,7 @@ def demander_analyse(connexion, id_c, code):
     if connexion.execute("SELECT 1 FROM Analyse WHERE id_consultation=? AND code=?", (id_c, code)).fetchone():
         raise ValueError("Cette analyse est déjà demandée pour cette consultation.")
     id_a = connexion.execute("INSERT INTO Analyse (id_consultation,code) VALUES (?,?)", (id_c, code)).lastrowid
-    message = interop.hl7_demande(patient(connexion, c[0]), id_a, tarif, jour, interop.prochain_numero(connexion))
+    message = interop.hl7_demande(patient(connexion, c[0]), f"ORD{int(id_a):05d}", tarif, jour, interop.prochain_numero(connexion))
     interop.enregistrer(connexion, jour, "SIH", "LIS", "HL7 v2", "ORM^O01", message, c[0])
     return c[0]
 
@@ -133,7 +135,15 @@ def consultations(connexion, id_patient=None):
     lignes = connexion.execute(f"""SELECT c.*, p.nom, p.prenom, p.date_naissance, p.cin, m.nom AS medecin, m.specialite FROM Consultation c
         JOIN Patient p USING (id_patient) JOIN Professionnel m USING (inpe) {filtre}
         ORDER BY c.date_soin DESC, c.id_consultation DESC""", (id_patient,) if id_patient else ()).fetchall()
-    return [dict(l) | {"analyses": analyses(connexion, l["id_consultation"])} for l in lignes]
+    return [dict(l) | {"analyses": analyses(connexion, l["id_consultation"]),
+                       "examens": imagerie.lister(connexion, l["id_consultation"]),
+                       "ordonnances": ordonnances.lister(connexion, l["id_consultation"])} for l in lignes]
+
+
+def noter_allergies(connexion, id_patient, allergies, antecedents):
+    patient(connexion, id_patient)
+    connexion.execute("UPDATE Patient SET allergies=?, antecedents=? WHERE id_patient=?",
+                      (allergies.strip()[:200], antecedents.strip()[:300], id_patient))
 
 
 def dossier_medical(connexion, id_patient):

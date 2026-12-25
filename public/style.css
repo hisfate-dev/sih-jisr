@@ -55,7 +55,7 @@ form{display:grid;gap:14px}
 
 /* Application */
 .coque{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
-.rail{background:var(--encre);color:#fff;padding:20px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh}
+.rail{overflow-y:auto;background:var(--encre);color:#fff;padding:20px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:calc(100vh - 34px)}
 .rail nav{display:grid;gap:4px}
 .rail nav a{color:#fff;text-decoration:none;padding:11px 12px;border-radius:8px;font-weight:500}
 .rail nav a:hover{background:#ffffff1a}.rail nav a[aria-current]{background:#fff;color:var(--encre)}
@@ -72,7 +72,7 @@ form{display:grid;gap:14px}
 main{padding:30px clamp(16px,3vw,40px) 80px;max-width:1240px}
 .tete{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;margin-bottom:24px}
 table{border-collapse:collapse;width:100%}
-th{text-align:left;font-size:14px;font-weight:500;color:var(--mut);padding:8px 12px 8px 0;border-bottom:1.5px solid var(--encre)}
+th{text-align:start;font-size:14px;font-weight:500;color:var(--mut);padding:8px 12px 8px 0;border-bottom:1.5px solid var(--encre)}
 td{padding:13px 12px 13px 0;border-bottom:1px solid var(--trait);vertical-align:middle}
 .qui{display:flex;gap:12px;align-items:center}
 .bloc{margin-top:36px}.bloc>h2{margin-bottom:12px}

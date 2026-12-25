@@ -1,6 +1,6 @@
 .bandeau{background:var(--encre);color:#fff;font-size:14px;padding:6px clamp(16px,4vw,56px);display:flex;flex-wrap:wrap;gap:2px 20px;justify-content:space-between}
 .bandeau a{color:#fff;font-weight:500;text-underline-offset:3px;padding:3px 0}
-.haut a{color:inherit}a.marque{text-decoration:none}
+.haut>a{color:inherit}a.marque{text-decoration:none}
 .outils{max-width:1080px;margin:auto;padding:32px 16px 72px}
 .outils h1{font-size:clamp(30px,4vw,44px)}
 .outils .intro{font-size:19px;margin-top:8px}

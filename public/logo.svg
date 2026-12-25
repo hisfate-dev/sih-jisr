@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>Jisr Sehha</title><clipPath id="g"><path d="M0 0H256V512H0z"/></clipPath><clipPath id="d"><path d="M256 0H512V512H256z"/></clipPath>
+<g clip-path="url(#g)" stroke-width="24" stroke-linejoin="round"><polygon points="256.0,20.0 492.0,256.0 256.0,492.0 20.0,256.0" fill="#e0694c" stroke="#e0694c"/><polygon points="422.9,89.1 422.9,422.9 89.1,422.9 89.1,89.1" fill="#c4472b" stroke="#c4472b"/></g><g clip-path="url(#d)" stroke-width="24" stroke-linejoin="round"><polygon points="256.0,20.0 492.0,256.0 256.0,492.0 20.0,256.0" fill="#14a077" stroke="#14a077"/><polygon points="422.9,89.1 422.9,422.9 89.1,422.9 89.1,89.1" fill="#0a7d5a" stroke="#0a7d5a"/></g>
+<path d="M256 120 L122 322 M256 120 L390 322 M256 120 L158 322 M256 120 L354 322 M256 120 L194 322 M256 120 L318 322 " fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+<path d="M108 326 H200 L224 372 L256 116 L288 420 L312 326 H404" fill="none" stroke="#fff" stroke-width="24" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="256" cy="106" r="27" fill="#ffbe3d"/></svg>
