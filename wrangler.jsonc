@@ -1,0 +1,12 @@
+{
+  "name": "jisr",
+  "main": "src/worker.py",
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["python_workers"],
+  "workers_dev": true,
+  "assets": { "directory": "public", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "ESPACES", "class_name": "Espace" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Espace"] }],
+  // Dix créations d'espace par minute et par adresse, au plus
+  "ratelimits": [{ "name": "LIMITE", "namespace_id": "2701", "simple": { "limit": 10, "period": 60 } }]
+}
