@@ -93,12 +93,12 @@ def emettre(connexion, id_f, sans_passerelle=False):
     else:
         echecs = [x for x in controler(connexion, id_f) if not x["ok"]]
         if echecs:
-            raise ValueError("Envoi retenu par Jisr. " + " ".join(x["detail"] for x in echecs))
+            raise ValueError("Envoi retenu par Jisr Sehha. " + " ".join(x["detail"] for x in echecs))
         destinataire = droits.gestionnaire(a["regime"], jour)
     lot = interop.fhir_facture(f, actes, p, a, c, destinataire, jour)
-    interop.enregistrer(connexion, jour, "SIH" if sans_passerelle else "Jisr", destinataire, "FHIR R4", "Claim", lot, id_f)
+    interop.enregistrer(connexion, jour, "SIH" if sans_passerelle else "Jisr Sehha", destinataire, "FHIR R4", "Claim", lot, id_f)
     reponse = organisme_repond(connexion, lot, id_f)
-    interop.enregistrer(connexion, jour, destinataire, "SIH" if sans_passerelle else "Jisr", "FHIR R4", "ClaimResponse", reponse, id_f)
+    interop.enregistrer(connexion, jour, destinataire, "SIH" if sans_passerelle else "Jisr Sehha", "FHIR R4", "ClaimResponse", reponse, id_f)
     accepte = reponse["outcome"] == "complete"
     connexion.execute("UPDATE Feuille SET statut=?, destinataire=?, date_envoi=?, montant_amo=?, motif_rejet=? WHERE id_feuille=?",
                       ("Acceptée" if accepte else "Rejetée", destinataire, jour,

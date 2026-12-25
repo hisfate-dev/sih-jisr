@@ -78,7 +78,7 @@ def ouvrir_consultation(connexion, id_patient, inpe, type_soin, motif, jours):
     id_c = curseur.lastrowid
     c = connexion.execute("SELECT * FROM Consultation WHERE id_consultation=?", (id_c,)).fetchone()
     message = interop.hl7_admission(p, c, medecin, jour, interop.prochain_numero(connexion))
-    interop.enregistrer(connexion, jour, "SIH", "Jisr", "HL7 v2", "ADT^A01", message, id_patient)
+    interop.enregistrer(connexion, jour, "SIH", "Jisr Sehha", "HL7 v2", "ADT^A01", message, id_patient)
     fse.ajouter_acte(connexion, id_c, "F" if type_soin == "HOSPITALISATION" else medecin["code_acte"],
                      jours if type_soin == "HOSPITALISATION" else 1)
     if type_soin == "HOSPITALISATION":

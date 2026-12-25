@@ -14,7 +14,7 @@ const U = process.argv[2] || 'http://localhost:8000', D = require('os').tmpdir()
   };
   const m = await ouvrir(), { p } = m;
   await p.goto(U); await m.w(1200); await m.a('ouvrir'); await m.w(900);
-  const code = await p.evaluate(() => localStorage.jisr);
+  const code = await (await p.waitForFunction(() => localStorage.jisr)).jsonValue();
 
   // Imagerie
   await m.role('labo'); await m.vue('imagerie'); T('demande d’imagerie reçue', await m.has('Radiographie du thorax'));

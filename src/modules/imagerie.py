@@ -93,7 +93,7 @@ def fichier_dicom(examen, patient, medecin):
     donnees = b"".join(_element(*e) for e in [
         (0x08, 0x05, "CS", "ISO_IR 192"), (0x08, 0x08, "CS", "DERIVED\\SECONDARY"), (0x08, 0x16, "UI", classe), (0x08, 0x18, "UI", sop),
         (0x08, 0x20, "DA", jour), (0x08, 0x30, "TM", "090000"), (0x08, 0x50, "SH", examen["numero"]), (0x08, 0x60, "CS", modalite),
-        (0x08, 0x70, "LO", "Jisr, image simulee"), (0x08, 0x80, "LO", interop.ETABLISSEMENT), (0x08, 0x90, "PN", medecin["nom"]),
+        (0x08, 0x70, "LO", "Jisr Sehha, image simulee"), (0x08, 0x80, "LO", interop.ETABLISSEMENT), (0x08, 0x90, "PN", medecin["nom"]),
         (0x08, 0x1030, "LO", examen["libelle"][:64]),
         (0x10, 0x10, "PN", _nom_dicom(patient)), (0x10, 0x20, "LO", patient["id_patient"]),
         (0x10, 0x30, "DA", patient["date_naissance"].replace("-", "")), (0x10, 0x40, "CS", patient["sexe"]),

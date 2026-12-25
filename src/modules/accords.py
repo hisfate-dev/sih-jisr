@@ -65,14 +65,14 @@ def demander(connexion, id_patient, inpe, jours, date_prevue):
         raise ValueError("Aucun organisme ne gère ce régime à cette date.")
     rang = int(connexion.execute("SELECT COALESCE(MAX(id_accord),0)+1 FROM Accord").fetchone()[0])
     demande = interop.fhir_accord(f"ACC-{rang:04d}", p, a, inpe, jours, prevue, destinataire, jour)
-    interop.enregistrer(connexion, jour, "Jisr", destinataire, "FHIR R4", "Claim (accord préalable)", demande, id_patient)
+    interop.enregistrer(connexion, jour, "Jisr Sehha", destinataire, "FHIR R4", "Claim (accord préalable)", demande, id_patient)
     ouverts, detail = droits.verifier(p, a, prevue)  # réponse simulée de l'organisme
     motif = detail if not ouverts else f"Séjour de plus de {SEJOUR_MAX} jours : fractionner la demande." if jours > SEJOUR_MAX else ""
     numero = "" if motif else f"AP-{jour[:4]}-{rang:04d}"
     reponse = interop.fhir_reponse(demande["entry"][2]["resource"], not motif, None, motif, jour)
     if numero:
         reponse["preAuthRef"] = numero
-    interop.enregistrer(connexion, jour, destinataire, "Jisr", "FHIR R4", "ClaimResponse (accord préalable)", reponse, id_patient)
+    interop.enregistrer(connexion, jour, destinataire, "Jisr Sehha", "FHIR R4", "ClaimResponse (accord préalable)", reponse, id_patient)
     connexion.execute("""INSERT INTO Accord (id_patient,id_consultation,inpe,jours,date_prevue,date_demande,destinataire,statut,numero,motif)
         VALUES (?,?,?,?,?,?,?,?,?,?)""", (id_patient, sejour["id_consultation"] if sejour and not motif else None, inpe, jours, prevue, jour,
                                           destinataire, "Refusé" if motif else "Accordé", numero, motif))

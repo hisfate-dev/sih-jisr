@@ -1,4 +1,4 @@
-"""Lancer Jisr sur son ordinateur, sans Cloudflare : python src/serveur_local.py [port]"""
+"""Lancer Jisr Sehha sur son ordinateur, sans Cloudflare : python src/serveur_local.py [port]"""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
