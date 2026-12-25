@@ -2,10 +2,10 @@
 - le module sqlite3 de Python, comme en TP (serveur local et tests) ;
 - la base SQLite d'un Durable Object, quand l'application est hébergée sur Cloudflare.
 """
-import sqlite3
 
 
 def ouvrir_locale(chemin=":memory:"):
+    import sqlite3  # seulement en local : absent chez Cloudflare
     connexion = sqlite3.connect(chemin, check_same_thread=False)
     connexion.row_factory = sqlite3.Row
     connexion.execute("PRAGMA foreign_keys = ON")
