@@ -107,7 +107,7 @@ def demander_analyse(connexion, id_c, code):
 def analyses(connexion, id_consultation=None):
     filtre = "WHERE a.id_consultation=?" if id_consultation else ""
     return [dict(l) for l in connexion.execute(
-        f"""SELECT a.*, t.libelle, t.unite, t.mini, t.maxi, p.id_patient, p.nom, p.prenom, c.date_soin
+        f"""SELECT a.*, t.libelle, t.unite, t.mini, t.maxi, p.id_patient, p.nom, p.prenom, p.date_naissance, p.cin, c.date_soin
             FROM Analyse a JOIN Tarif t USING (code) JOIN Consultation c USING (id_consultation)
             JOIN Patient p USING (id_patient) {filtre} ORDER BY a.statut, a.id_analyse DESC""",
         (id_consultation,) if id_consultation else ())]
@@ -130,7 +130,7 @@ def valider_resultat(connexion, id_a, valeur):
 
 def consultations(connexion, id_patient=None):
     filtre = "WHERE c.id_patient=?" if id_patient else ""
-    lignes = connexion.execute(f"""SELECT c.*, p.nom, p.prenom, m.nom AS medecin, m.specialite FROM Consultation c
+    lignes = connexion.execute(f"""SELECT c.*, p.nom, p.prenom, p.date_naissance, p.cin, m.nom AS medecin, m.specialite FROM Consultation c
         JOIN Patient p USING (id_patient) JOIN Professionnel m USING (inpe) {filtre}
         ORDER BY c.date_soin DESC, c.id_consultation DESC""", (id_patient,) if id_patient else ()).fetchall()
     return [dict(l) | {"analyses": analyses(connexion, l["id_consultation"])} for l in lignes]

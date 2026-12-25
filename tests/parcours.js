@@ -1,0 +1,27 @@
+// Parcours complet dans un vrai navigateur : node tests/parcours.js [adresse]. Demande Playwright.
+const { chromium } = require('playwright');
+const U = process.argv[2] || 'http://localhost:8000', D = require('os').tmpdir() + '/jisr/';
+(async()=>{const b=await chromium.launch();
+const p=await b.newPage({viewport:{width:1440,height:900}});const err=[];p.on('pageerror',e=>err.push(e.message));p.on('console',m=>m.type()=='error'&&err.push(m.text().slice(0,200)));
+const T=(n,v)=>console.log(v?'OK':'KO',n),sh=n=>p.screenshot({path:D+n+'.png'}),w=(t=500)=>p.waitForTimeout(t),a=async(x,d)=>{await p.click(d?`[data-a="${x}"][data-d="${d}"]`:`[data-a="${x}"]`);await w()},has=async t=>(await p.innerText('body')).includes(t);
+const role=async r=>{if(await p.$('[data-a=sortir]'))await a('sortir');await a('entrer',r)};
+await p.goto(U);await w(1500);await sh('accueil');await a('basculer');await w(1600);await sh('accueil_apres');T('mur CNSS',await has('envoie à la CNSS'));
+await a('ouvrir');await w(1200);await sh('entree');
+await role('facturation');await sh('feuilles');const id=await p.locator('.pile button',{hasText:'Mohammed'}).first().getAttribute('data-d');await a('choisir',id);T('CNOPS avant',await p.locator('.papier.CNOPS').count());
+await a('date','2027-02-01');T('CNSS après',await p.locator('.papier.CNSS').count());await sh('feuilles_apres');await a('brut',id);T('rejet',await has('n’est pas compétente'));await sh('rejet');await a('emettre',id);T('corrigée',await has('Réglée par la CNSS'));await w(4500);await sh('acceptee');
+await a('toutes');T('envoi groupé',await has('feuilles envoyées')||await has('feuille envoyée'));
+await p.click('a[href="#messages"]');await w();T('fhir',await has('Bundle')||await has('ClaimResponse'));T('sans diagnostic',!(await has('iabète')));await sh('messages');await p.click('a[href="#convertir"]');await w();await p.click('button[value=hl7]');await w();T('conversion',await has('"birthDate": "1972-04-18"'));
+await role('admission');await sh('agenda');await a('date','2027-01-29');await p.locator('[data-a=accueillir]').first().click();await w();T('accueil',await has('Patient accueilli'));
+await a('rdv');await p.locator('.creneaux label').first().click();await p.fill('dialog [name=motif]','Contrôle');await sh('rdv');await p.click('dialog button.p');await w();T('rdv',await has('Rendez-vous enregistré'));
+await p.click('a[href="#identites"]');await w();await sh('identites');await p.locator('[data-a=identite]').first().click();await w();T('décision',await has('même personne'));
+await p.click('a[href="#patients"]');await w();await sh('patients');await a('nouveau');for(const[k,v]of Object.entries({nom:'zz<b>x</b>',prenom:'Test',date_naissance:'1990-01-01',matricule:'PRV-1'}))await p.fill(`dialog [name=${k}]`,v);await p.click('dialog button.p');await w();T('patient créé, texte échappé',await has('ZZ<B>X</B>'));
+await p.fill('[name=q]','TAZI');await p.click('#chercher button');await w();await a('date','2027-02-01');T('étudiante fermée',await has('Fermés'));await a('rattacher');await p.fill('dialog input','PUB-700102');await p.click('dialog button.p');await w();T('rattachée',await has('Ouverts'));
+await role('medecin');await sh('consultations');await p.locator('[data-a=dossier][data-d="IPP-1001"]').first().click();await w();await sh('dossier');T('dossier',await has('Pénicilline'));await p.locator('[data-a=analyser]').first().click();await w(200);await p.selectOption('dialog select','GLY');await p.click('dialog button.p');await w();T('analyse',await has('Glycémie'));
+await role('labo');await p.locator('form[data-f] input').first().fill('7,2');await p.locator('form[data-f] button').first().click();await w();T('résultat',await has('Résultat validé'));await sh('labo');
+await role('patient');await sh('patient');await a('langue');await sh('patient_ar');T('arabe',await has('مواعيدي'));
+await role('direction');await sh('pilotage');await p.click('a[href="#journal"]');await w();T('journal',await has('Chaîne vérifiée'));await sh('journal');await p.click('a[href="#comptes"]');await w();await a('compte');await p.fill('[name=nom]','Test Labo');await p.fill('dialog [name=identifiant]','test.labo');await p.fill('dialog [name=mot_de_passe]','phrase-longue');await p.selectOption('dialog [name=role]','labo');await p.click('dialog button.p');await w();T('compte',await has('test.labo'));await sh('comptes');
+await a('sortir');await p.click('summary');await p.fill('[name=identifiant]','test.labo');await p.fill('[name=mot_de_passe]','phrase-longue');await p.click('#connexion button');await w(900);T('connexion personnelle',await has('Test Labo'));
+await p.reload();await w(1200);T('session gardée',await has('Test Labo'));
+await p.setViewportSize({width:390,height:844});for(const[r,vs]of[['facturation',['feuilles','messages','convertir']],['admission',['agenda','patients','identites']],['medecin',['consultations']],['patient',['espace']],['direction',['pilotage','journal','comptes']]]){await role(r);for(const v of vs){await p.click(`a[href="#${v}"]`);await w(400);const x=await p.evaluate(()=>document.documentElement.scrollWidth);if(x>391)console.log('KO largeur',v,x);if(['feuilles','identites','espace','patients'].includes(v))await p.screenshot({path:D+'m_'+v+'.png'})}}
+await a('sortir');await p.screenshot({path:D+'m_entree.png'});await a('quitter');await p.screenshot({path:D+'m_accueil.png'});
+console.log('erreurs',err);await b.close()})().catch(e=>{console.log('ARRET',e.message.slice(0,500));process.exit(1)})

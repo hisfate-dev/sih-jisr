@@ -40,8 +40,8 @@ class Espace(DurableObject):
         try:
             self.ctx.storage.transactionSync(create_once_callable(dedans))
         except Exception:
-            if not sortie:
-                raise
+            if not sortie:  # refus de la base elle-même : rien n'a été écrit
+                return 500, {"erreur": "L’enregistrement a échoué. Rien n’a été modifié."}, None
         return sortie[0]
 
     async def creer(self):

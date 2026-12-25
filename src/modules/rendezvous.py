@@ -44,7 +44,7 @@ def lister(connexion, id_patient=None, inpe=None):
         filtres.append("r.inpe=?"); valeurs.append(inpe)
     ou = "WHERE " + " AND ".join(filtres) if filtres else ""
     return [dict(l) for l in connexion.execute(
-        f"""SELECT r.*, p.nom, p.prenom, m.nom AS medecin, m.specialite FROM RendezVous r
+        f"""SELECT r.*, p.nom, p.prenom, p.date_naissance, p.cin, m.nom AS medecin, m.specialite FROM RendezVous r
             JOIN Patient p USING (id_patient) JOIN Professionnel m USING (inpe) {ou} ORDER BY r.debut""", valeurs)]
 
 

@@ -110,7 +110,7 @@ def detail(connexion, id_f):
     jour = droits.date_simulee(connexion)
     acceptee = f["statut"] == "Acceptée"
     return f | calculer(a, c, actes) | {
-        "id_patient": p["id_patient"], "patient": f"{p['prenom']} {p['nom']}", "date_soin": c["date_soin"], "type": c["type"],
+        "id_patient": p["id_patient"], "nom": p["nom"], "prenom": p["prenom"], "date_naissance": p["date_naissance"], "cin": p["cin"], "patient": f"{p['prenom']} {p['nom']}", "date_soin": c["date_soin"], "type": c["type"],
         "inpe": c["inpe"], "regime": droits.REGIMES[a["regime"]], "mutuelle": a["mutuelle"], "actes": actes,
         "gestionnaire": f["destinataire"] if acceptee else droits.gestionnaire(a["regime"], jour),
         "controles": [] if acceptee else controler(connexion, id_f)}
