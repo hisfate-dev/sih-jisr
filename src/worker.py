@@ -89,7 +89,7 @@ class Default(WorkerEntrypoint):
     def _espace(self, code):
         return self.env.ESPACES.get(self.env.ESPACES.idFromName(code))
 
-    async def fetch(self, request):
+    async def on_fetch(self, request):
         url, methode = urlsplit(str(request.url)), str(request.method)
         origine = request.headers.get("Origin")
         if methode not in ("GET", "POST", "PUT", "DELETE"):
