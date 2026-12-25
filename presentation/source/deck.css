@@ -6,6 +6,15 @@ p{margin:0;font-size:30px}
 a{color:inherit}
 .sombre{background:#10243e;color:#fff}
 .prog{position:absolute;left:1688px;top:60px;width:112px;height:112px}
+#couverture .logos{position:absolute;left:120px;top:80px;width:1680px;display:flex;align-items:center;justify-content:space-between}
+#couverture .mp{position:absolute;left:120px;top:326px;font-size:32px;font-weight:500;color:#1b4aa3}
+#couverture h1{position:absolute;left:114px;top:376px;font-size:180px;line-height:1.15;font-weight:800;white-space:nowrap}
+#couverture h1 span{font-size:142px;font-weight:600;color:#1b4aa3;letter-spacing:0}
+#couverture .st{position:absolute;left:120px;top:604px;width:1180px;font-size:40px;line-height:1.4}
+.noms{position:absolute;left:120px;top:808px;width:1680px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 48px;border-top:3px solid #10243e;padding-top:30px}
+.noms p{font-size:28px;line-height:1.4;white-space:nowrap}
+.noms .et{font-size:26px;color:#4a5b75;margin-bottom:8px}
+.noms .n{font-size:36px;line-height:1.4;font-weight:700;font-family:'Alexandria',Tahoma,sans-serif}
 .source{position:absolute;left:120px;top:1000px;width:1680px;font-size:24px;line-height:1.35;color:#50627a}
 .v{color:#0a7d5a}.r{color:#b53d22}.o{color:#8a5a00}
 .brique{background:#c4472b;color:#fff}.emeraude{background:#0a7d5a;color:#fff}
@@ -17,13 +26,6 @@ table{width:1680px;border-collapse:collapse;font-size:30px;line-height:1.35}
 th{text-align:left;font-weight:500;font-size:25px;color:#50627a;padding:0 28px 14px 0;border-bottom:4px solid #10243e}
 td{padding:22px 28px 22px 0;border-bottom:2px solid #d5deea;vertical-align:top}
 td:first-child{font-weight:600}
-.murimg{position:absolute;left:960px;top:0}
-#couverture h1{position:absolute;left:96px;top:262px;font-size:190px;line-height:1.05;font-weight:800;white-space:nowrap}
-#couverture h1 span{font-size:150px;font-weight:600;color:#f3a81c;letter-spacing:0}
-#couverture .st{position:absolute;left:96px;top:506px;width:760px;font-size:38px;line-height:1.36}
-.logos{position:absolute;left:0;top:0;width:960px;height:150px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 56px;box-sizing:border-box}
-.noms{position:absolute;left:96px;top:820px;width:760px;display:grid;grid-template-columns:1fr 1fr;gap:14px 40px;border-top:4px solid #f3a81c;padding-top:26px}
-.noms b{font-size:36px;font-family:'Alexandria',Tahoma,sans-serif}.noms p{font-size:27px;line-height:1.35;white-space:nowrap}
 .moitie{position:absolute;top:0;width:960px;height:500px;padding:84px 120px 0;box-sizing:border-box}
 .moitie.brique{left:0}.moitie.emeraude{left:960px}
 .moitie p{font-size:34px;line-height:1.35;width:660px}

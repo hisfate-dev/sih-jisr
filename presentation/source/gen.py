@@ -21,11 +21,11 @@ M = 'https://medias24.com/2026/02/03/transfert-de-la-cnops-a-la-cnss-publiee-au-
 D = 'https://drh.ma/transfert-amo-cnops-cnss-fevrier-2027/'
 L = 'https://fr.le360.ma/societe/transfert-de-lamo-a-la-cnss-les-craintes-des-fonctionnaires-et-des-mutuelles-ravivees_AFW5KC5TZJD5TKSGBCGQW3VKRA/'
 
-s('couverture', f'''{im('mur', 960, 1080, 'Mur de zellige qui passe du rouge brique, la CNOPS, au vert émeraude, la CNSS', 'murimg')}
-<div class="logos">{im('um6ss', 398, 54, 'Université Mohammed VI des Sciences et de la Santé, Casablanca')}{im('esmise', 338, 54, 'École Supérieure Mohammed VI d’Ingénieurs en Sciences de la Santé')}</div>
+s('couverture', f'''<div class="logos">{im('um6ss', 660, 153, 'Université Mohammed VI des Sciences et de la Santé, Casablanca')}{im('esmise', 700, 139, 'École Supérieure Mohammed VI d’Ingénieurs en Sciences de la Santé')}</div>
+<p class="mp">Mini-projet, Systèmes d’information hospitaliers</p>
 <h1>Jisr <span lang="ar">جسر</span></h1>
 <p class="st">La passerelle entre l’hôpital marocain et l’assurance maladie, au moment où la CNOPS passe le relais à la CNSS</p>
-<div class="noms"><p><b>SENHAJI Anas</b></p><p><b>Abdalalim BAYAD</b></p><p>Filière Génie Digital en Santé</p><p>Mini-projet SIH, 2026-2027</p></div>''', sombre=True)
+<div class="noms"><div><p class="et">Réalisé par</p><p class="n">SENHAJI Anas</p><p class="n">Abdalalim BAYAD</p></div><div><p class="et">Cours de</p><p class="n">Pr. EL MADANI Saad</p></div><div><p class="et">Filière</p><p class="n">Génie Digital en Santé</p><p>Année 2026-2027</p></div></div>''')
 
 s('date', f'''<div class="moitie brique"><p class="quand">Jusqu’au 31 janvier 2027</p><p class="geant">CNOPS</p><p>gère l’assurance maladie obligatoire du secteur public.</p></div>
 <div class="moitie emeraude"><p class="quand">À partir du 1er février 2027</p><p class="geant">CNSS</p><p>prend le relais, sans changer le régime ni le taux.</p></div>
@@ -128,7 +128,7 @@ s('resultats', '''<h2>Ce qui est vérifié, ce qui reste à faire</h2>
 s('sources', '''<h2>Notre hypothèse et nos sources</h2>
 <div class="deux"><div><h3>Notre lecture de la loi</h3><p>Une feuille envoyée à partir du 1er février part à la CNSS, même pour des soins de janvier, car la CNSS reprend les droits et obligations de la CNOPS.</p><p>Fin octobre 2026, aucun décret d’application n’était adopté. Si un texte précise la transition, un seul module est à corriger.</p></div>
 <div><h3>Sources consultées</h3><ul>''' + ''.join(f'<li>{A(u, t)}</li>' for u, t in [(M, 'Médias24, dispositions de la loi 54.23, 3 février 2026'), (D, 'DRH.ma, transfert de l’AMO, 29 octobre 2026'), (L, 'Le360, craintes autour du transfert, 30 octobre 2026'), ('https://wafir.ma/fr/guide/loi-54-23-transfert-cnops-cnss-amo-fonctionnaires-2027', 'Wafir, décrets attendus, octobre 2026'), ('https://www.cnss.ma/fr/content/que-couvre-lamo', 'CNSS, ce que couvre l’AMO'), ('https://hl7.org/fhir/R4/', 'HL7, norme FHIR R4')]) + f'''</ul></div></div>
-<div class="fin"><div class="logos2">{im('um6ss', 398, 54, 'UM6SS')}{im('esmise', 338, 54, 'ESMISE')}</div><p><b>SENHAJI Anas</b> et <b>Abdalalim BAYAD</b><br>Filière Génie Digital en Santé</p></div>''')
+<div class="fin"><div class="logos2">{im('um6ss', 330, 77, 'UM6SS')}{im('esmise', 350, 70, 'École Supérieure Mohammed VI d’Ingénieurs en Sciences de la Santé')}</div><p><b>SENHAJI Anas</b> et <b>Abdalalim BAYAD</b><br>Filière Génie Digital en Santé</p></div>''')
 assert len(S) == N, len(S)
 json.dump({"v": 5, "createdOnFiles": {"v": 1, "at": "2026-12-25T16:30:00Z"}, "lists": "css", "format": {"v": 1, "shared": ["project/deck.css"]}, "title": "Jisr, présentation du projet SIH", "order": S, "cover": "couverture",
   "sections": {"s1": {"description": "Le contexte et le problème", "start": "couverture"}, "s2": {"description": "La solution Jisr dans l’application", "start": "solution"}, "s3": {"description": "Comment c’est construit", "start": "architecture"}, "s4": {"description": "Essai, résultats et sources", "start": "essai"}},

@@ -2,7 +2,7 @@
 
 **Prototype d'une plateforme digitale en santé : la passerelle entre le système d'information d'un hôpital marocain et l'assurance maladie (CNOPS, CNSS).**
 
-Mini-projet SIH de **SENHAJI Anas** et **Abdalalim BAYAD**, filière Génie Digital en Santé, ESMISE, Université Mohammed VI des Sciences et de la Santé (UM6SS).
+Mini-projet SIH de **SENHAJI Anas** et **Abdalalim BAYAD**, filière Génie Digital en Santé, École Supérieure Mohammed VI d’Ingénieurs en Sciences de la Santé, Université Mohammed VI des Sciences et de la Santé (UM6SS).
 
 **Application en ligne : https://jisr.hisfate.workers.dev**
 

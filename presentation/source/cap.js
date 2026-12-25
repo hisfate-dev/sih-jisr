@@ -8,5 +8,4 @@ const papier=n=>p.locator('.papier').evaluate(e=>{const r=e.getBoundingClientRec
 await sh('feuilles');await papier('p1');await a('date','2027-02-01');await w(4600);await a('brut',id);await w(400);await papier('p2');await a('emettre',id);await w(400);await papier('p3');
 await a('sortir');await a('entrer','direction');await a('date','2027-01-29');await w(4600);await sh('pilotage');
 await a('sortir');await p.setViewportSize({width:390,height:780});await a('entrer','patient');await a('langue');await sh('arabe');
-const m=await b.newPage({viewport:{width:960,height:1080},deviceScaleFactor:2});await m.setContent('<style>body{margin:0}</style>'+fs.readFileSync('img/mur.svg','utf8'));await m.screenshot({path:'img/mur.png'});
 await b.close()})()

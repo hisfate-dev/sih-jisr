@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outils utilisés · Jisr</title>
+<meta name="description" content="Les outils utilisés pour construire Jisr, leur rôle et leur lien avec les travaux pratiques.">
+<meta name="theme-color" content="#10243e">
+<link rel="icon" href="icone.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500..800&amp;family=Rubik:wght@400..700&amp;display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="outils.css">
+</head>
+<body>
+<header class="haut"><a class="marque" href="/"><img src="icone.svg" width="38" height="38" alt="">Jisr <span lang="ar">جسر</span></a><a href="/">Retour à l’application</a></header>
+<main class="outils">
+<h1>Les outils utilisés</h1>
+<p class="intro">Jisr reprend les bases vues en TP, Python, SQLite, HL7 et FHIR, et les met en ligne.</p>
+<h2>L’application</h2>
+<table><thead><tr><th scope="col">Outil</th><th scope="col">Son rôle dans Jisr</th><th scope="col">Vu en cours</th></tr></thead><tbody>
+<tr><th scope="row">Python 3</th><td data-t="Son rôle dans Jisr">Tout le métier : droits, feuilles de soins, contrôles, identités, comptes</td><td data-t="Vu en cours"><span class="tag ok">TP 01, 02 et 03</span></td></tr>
+<tr><th scope="row">SQLite</th><td data-t="Son rôle dans Jisr">La base de données : 15 tables reliées par des clés étrangères</td><td data-t="Vu en cours"><span class="tag ok">TP 01, 02 et 03</span></td></tr>
+<tr><th scope="row">API REST et JSON</th><td data-t="Son rôle dans Jisr">Les échanges entre l’écran et le serveur</td><td data-t="Vu en cours"><span class="tag ok">TP 03</span></td></tr>
+<tr><th scope="row">HTML, CSS et JavaScript</th><td data-t="Son rôle dans Jisr">Les écrans, sur ordinateur et téléphone, sans bibliothèque ajoutée</td><td data-t="Vu en cours"><span class="tag">Ajout du projet</span></td></tr>
+<tr><th scope="row">SVG</th><td data-t="Son rôle dans Jisr">Le zellige dessiné à partir de l’identité du patient</td><td data-t="Vu en cours"><span class="tag">Ajout du projet</span></td></tr>
+</tbody></table>
+<h2>Les échanges et la protection des données</h2>
+<table><thead><tr><th scope="col">Outil</th><th scope="col">Son rôle dans Jisr</th><th scope="col">Vu en cours</th></tr></thead><tbody>
+<tr><th scope="row">HL7 v2</th><td data-t="Son rôle dans Jisr">Messages d’admission et d’analyse à l’intérieur de l’hôpital</td><td data-t="Vu en cours"><span class="tag ok">TP 01 et 03</span></td></tr>
+<tr><th scope="row">FHIR R4</th><td data-t="Son rôle dans Jisr">Feuille de soins transmise à l’organisme, au format JSON</td><td data-t="Vu en cours"><span class="tag ok">TP 01 et 03</span></td></tr>
+<tr><th scope="row">Loi 09-08 et RGPD</th><td data-t="Son rôle dans Jisr">Accès limité par profil, diagnostic non transmis, journal des accès</td><td data-t="Vu en cours"><span class="tag ok">TD 03</span></td></tr>
+</tbody></table>
+<h2>La mise en ligne et les tests</h2>
+<table><thead><tr><th scope="col">Outil</th><th scope="col">Son rôle dans Jisr</th><th scope="col">Vu en cours</th></tr></thead><tbody>
+<tr><th scope="row">Cloudflare Workers</th><td data-t="Son rôle dans Jisr">Exécute le code Python en ligne et donne le lien public</td><td data-t="Vu en cours"><span class="tag">Ajout du projet</span></td></tr>
+<tr><th scope="row">Durable Objects</th><td data-t="Son rôle dans Jisr">Garde une base SQLite séparée pour chaque hôpital d’essai</td><td data-t="Vu en cours"><span class="tag">Ajout du projet</span></td></tr>
+<tr><th scope="row">unittest</th><td data-t="Son rôle dans Jisr">29 tests automatiques du métier et de l’API</td><td data-t="Vu en cours"><span class="tag">Ajout du projet</span></td></tr>
+<tr><th scope="row">Playwright</th><td data-t="Son rôle dans Jisr">23 contrôles du parcours complet dans un navigateur</td><td data-t="Vu en cours"><span class="tag">Ajout du projet</span></td></tr>
+<tr><th scope="row">Git et GitHub</th><td data-t="Son rôle dans Jisr">Versions du code et tests lancés à chaque envoi</td><td data-t="Vu en cours"><span class="tag">Ajout du projet</span></td></tr>
+</tbody></table>
+<h2>Et Tkinter ?</h2>
+<p>Les TP affichent leurs fenêtres avec Tkinter. Jisr les remplace par des pages web : les six profils y accèdent depuis un simple lien, sur ordinateur ou téléphone. Le code Python et la base SQLite gardent la même place que dans les TP.</p>
+<p>Le code complet est public : <a href="https://github.com/hisfate-dev/sih-jisr">github.com/hisfate-dev/sih-jisr</a></p>
+</main>
+<footer class="pied"><div class="acts ecoles"><img src="um6ss.webp" alt="Université Mohammed VI des Sciences et de la Santé"><img src="esmise.webp" alt="École Supérieure Mohammed VI d’Ingénieurs en Sciences de la Santé"></div><p class="pt mut">SENHAJI Anas et Abdalalim BAYAD, filière Génie Digital en Santé.</p></footer>
+</body>
+</html>

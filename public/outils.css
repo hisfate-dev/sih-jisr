@@ -1,0 +1,17 @@
+.bandeau{background:var(--encre);color:#fff;font-size:14px;padding:6px clamp(16px,4vw,56px);display:flex;flex-wrap:wrap;gap:2px 20px;justify-content:space-between}
+.bandeau a{color:#fff;font-weight:500;text-underline-offset:3px;padding:3px 0}
+.haut a{color:inherit}a.marque{text-decoration:none}
+.outils{max-width:1080px;margin:auto;padding:32px 16px 72px}
+.outils h1{font-size:clamp(30px,4vw,44px)}
+.outils .intro{font-size:19px;margin-top:8px}
+.outils h2{margin:44px 0 10px;font-size:22px}
+.outils p{max-width:44em}.outils p+p{margin-top:12px}
+.outils a{color:var(--cobalt)}
+.outils table{width:100%;border-collapse:collapse;table-layout:fixed}
+.outils th,.outils td{text-align:left;vertical-align:top;padding:12px 16px 12px 0;border-bottom:1px solid var(--trait)}
+.outils thead th{font-size:14px;font-weight:500;color:var(--mut);border-bottom:2px solid var(--encre)}
+.outils tbody th{font-weight:600}
+.outils th:nth-child(1){width:27%}.outils th:nth-child(3){width:20%}
+.ecoles{gap:32px}
+@media(max-width:640px){.outils thead{display:none}.outils tr{display:block;padding:12px 0;border-bottom:1px solid var(--trait)}.outils tbody th,.outils td{display:block;width:auto!important;border:0;padding:2px 0}}
+@media print{.bandeau{display:none}}
