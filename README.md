@@ -31,6 +31,10 @@ La loi 54.23 confie à la CNSS, à partir du 1er février 2027, la gestion de l'
 
 Identifiants de démonstration : `admission`, `medecin`, `labo`, `facturation`, `patient`, `direction`. Mot de passe : `pont-2027`.
 
+![Feuilles de soins](presentation/captures/feuilles.png)
+
+Présentation du projet : [Jisr_presentation.pdf](presentation/Jisr_presentation.pdf)
+
 ## Lancer sur son ordinateur
 
 Python 3.10 ou plus récent suffit, sans rien installer.
